@@ -62,3 +62,9 @@ begin
 end $$;
 
 revoke execute on function tomar_puesto(text, int) from public, anon, authenticated;
+
+-- Permisos para el servidor del sitio (llave secreta)
+grant usage on schema public to service_role;
+grant all on table invitados, pedidos, avisos to service_role;
+grant usage, select on sequence avisos_id_seq to service_role;
+grant execute on function tomar_puesto(text, int) to service_role;
