@@ -19,7 +19,7 @@ export const CONFIG = {
     direccion: "Vía 40 # 36-135, Edificio de la Aduana, Barranquilla",
     cupos: 30,
     vestimenta: "plateado, crema y negro",
-    limite: "martes 8 de diciembre", reconfirmar: "sábado 12 de diciembre", vispera: "domingo 13 de diciembre"
+    limite: "martes 8 de diciembre", limiteISO: "2026-12-08", reconfirmar: "sábado 12 de diciembre", vispera: "domingo 13 de diciembre"
   },
   productos: {
     libro1: { nombre: "Sinergia dicotómica", sub: "Antología de sentimientos", tipo: "Primer libro", precio: 35000 },

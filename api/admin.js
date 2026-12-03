@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       const nombre = clean(b.nombre, 120), celular = clean(b.celular, 30);
       if (!nombre || !celular) return send(res, 400, { error: "Escribe el nombre y el celular." });
       const code = slug(nombre) + "-" + crypto.randomBytes(3).toString("hex");
-      await sb("invitados", { method: "POST", body: { code, nombre, celular, tipo: b.tipo === "especial" ? "especial" : "compra" }, prefer: "return=minimal" });
+      await sb("invitados", { method: "POST", body: { code, nombre, celular, tipo: ["especial", "simbolica"].includes(b.tipo) ? b.tipo : "compra" }, prefer: "return=minimal" });
     } else if (b.action === "estado") {
       if (!ESTADOS.includes(b.estado)) return send(res, 400, { error: "Estado no válido" });
       await sb(`pedidos?id=eq.${enc(clean(b.id, 80))}`, { method: "PATCH", body: { estado: b.estado } });

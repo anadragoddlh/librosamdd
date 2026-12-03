@@ -9,6 +9,10 @@ const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el eve
 const LABEL = { "sin-respuesta": ["Sin responder", "wait"], "confirmado": ["Confirmado", "ok"], "espera": ["Lista de espera", "list"], "cancelo": ["Canceló", "alert"], "no-asiste": ["No asistirá", "no"] };
 const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, "no-asiste": 4 };
 const isEsp = g => g && g.tipo === "especial";
+const isSim = g => g && g.tipo === "simbolica";
+const hoyBog = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
+const diaLimite = () => hoyBog() === E.limiteISO.slice(0, 10);
+const pasoLimite = () => hoyBog() > E.limiteISO.slice(0, 10);
 const first = g => (g.nombre || "").trim().split(/\s+/)[0];
 const fechaFin = E.fecha.toLowerCase().replace(/^\S+ /, "");
 const wa = (cel, text) => { let d = String(cel || "").replace(/\D/g, ""); if (d.length === 10 && d[0] === "3") d = "57" + d; return d ? "https://wa.me/" + d + "?text=" + encodeURIComponent(text) : ""; };
@@ -252,6 +256,41 @@ ${link}
 
 Con cariño,
 ${F}`;
+  if (g.estado === "sin-respuesta" && diaLimite()) return isSim(g) ? `Hola, ${n} ✨
+
+Sigo soñando con que exista la posibilidad de que me acompañes en el lanzamiento de ${libro}. Te aprecio mucho y me encantaría que estuvieras presente.
+
+${cuando}
+${donde}
+
+Hoy es el último día para confirmar. Si puedes estar, aparta tu lugar aquí 👇
+${link}
+
+Con cariño,
+${F}` : `Hola, ${n} ✨
+
+Hoy es el último día para confirmar tu lugar en el lanzamiento de ${libro}, y me encantaría que estuvieras.
+
+${cuando}
+${donde}
+
+Puedes confirmar aquí 👇
+${link}
+
+Con cariño,
+${F}`;
+  if (g.estado === "sin-respuesta" && isSim(g)) return `Hola, ${n} ✨
+
+Te envío esta invitación soñando con que exista la posibilidad de que estés. Te aprecio mucho y me encantaría que estuvieras presente en el lanzamiento de mi nuevo poemario, ${libro}.
+
+${cuando}
+${donde}
+
+Si puedes acompañarme, tu lugar se aparta con tu ejemplar del libro, que te entrego esa noche. Confirma antes del ${E.limite} aquí 👇
+${link}
+
+Con cariño,
+${F}`;
   if (g.estado === "sin-respuesta") return `Hola, ${n} ✨
 
 Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
@@ -344,13 +383,13 @@ function panel() {
  <form class="addrow" id="nuevo" novalidate>
   <div class="f"><label for="n-n">Nombre del invitado</label><input id="n-n" name="nombre" autocomplete="off"></div>
   <div class="f"><label for="n-t">Celular</label><input id="n-t" name="celular" inputmode="tel" autocomplete="off"></div>
-  <div class="f"><label for="n-k">Tipo</label><select id="n-k" name="tipo"><option value="compra">Con compra del libro</option><option value="especial">Especial, sin compra</option></select></div>
+  <div class="f"><label for="n-k">Tipo</label><select id="n-k" name="tipo"><option value="compra">Con compra del libro</option><option value="especial">Especial, sin compra</option><option value="simbolica">Simbólica, con libro</option></select></div>
   <button class="btn">Crear invitación</button>
  </form>
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
- ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
-  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
+ ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
+  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : isSim(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
@@ -359,7 +398,7 @@ function panel() {
  <h2>Recordatorios</h2>
  <ol class="steps">
   <li><b>Al crear la invitación</b><span>Envíale su enlace personal con el botón Abrir WhatsApp.</span></li>
-  <li><b>${E.limite[0].toUpperCase() + E.limite.slice(1)}</b><span>Fecha límite para confirmar. A quien no haya respondido puedes liberarle el cupo a la lista de espera.</span></li>
+  <li><b>${E.limite[0].toUpperCase() + E.limite.slice(1)}</b><span>Último día para confirmar. Ese día, Abrir WhatsApp trae un recordatorio para quien no ha respondido. Desde el día siguiente aparecen como "No respondió".</span></li>
   <li><b>${E.reconfirmar[0].toUpperCase() + E.reconfirmar.slice(1)}</b><span>Recordatorio por WhatsApp con fecha, hora, lugar, código de vestimenta y una frase del poemario. Usa Abrir WhatsApp en cada confirmado.</span></li>
  </ol>
 
