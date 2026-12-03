@@ -207,7 +207,7 @@ function tarjeta(g, l) {
   const n = esc(first(g));
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
-   <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${isReg(g) ? `<span class="cod">Tu libro te espera. Código <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
+   <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
@@ -292,7 +292,7 @@ Será una experiencia para habitar el universo del libro, conocer de cerca cómo
 ${cuando}
 ${donde}
 
-Tengo un ejemplar del libro esperándote 📖 Lo reclamas esa noche en el evento con este código: *${codLibro(g)}*
+Esa noche te espera un ejemplar de cortesía 📖 Lo reclamas en el evento con tu código *${codLibro(g)}*
 
 Me encantaría verte ahí. Confirma antes del ${E.limite} en tu invitación personal 👇
 ${link}
@@ -322,7 +322,7 @@ El ${E.fecha.toLowerCase()} a las ${E.hora} nos encontramos para habitar juntos 
 ${donde}
    ${E.direccion}
 ✨ Código de vestimenta sugerido: ${E.vestimenta}
-${isReg(g) ? `📖 Tu libro te espera. Reclámalo con el código *${codLibro(g)}*
+${isReg(g) ? `📖 Con tu código *${codLibro(g)}* reclamas esa noche tu ejemplar de cortesía
 ` : ""}🎟️ Tu pase de entrada con código QR está en tu invitación.
 
 Cuéntame que vienes con un toque aquí 👇
@@ -405,7 +405,7 @@ function panel() {
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) && isSim(g) ? ` <span class="chip list">Simbólica</span>` : isEsp(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
-  <div class="small">${isReg(g) ? `Libro de regalo · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
