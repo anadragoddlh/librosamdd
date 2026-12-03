@@ -182,7 +182,7 @@ function invitacion() {
   <div class="card"><img class="orn" src="/img/limon.png" alt="">
    <p class="for">Para <b>${esc(g.nombre)}</b></p>
    <h1>Lanzamiento de ${esc(P.preventa.nombre)}</h1>
-   <p class="exp">Una experiencia para habitar el universo de este poemario, que explora con palabras, música y pintura quiénes somos en la memoria de quienes nos han amado. Una noche para conocer de cerca cómo nació, celebrar que hoy existe y agradecer a quienes lo hacen posible.</p>
+   <p class="exp">Una experiencia para habitar el universo de este poemario, que explora con palabras, música y pintura quiénes somos en la memoria de quienes nos han amado. Una noche para conocer de cerca cómo nació y celebrar que hoy existe.</p>
    <div class="when"><b>${E.fecha}, ${E.hora}</b><span>${esc(E.lugar)}</span><span class="small">${esc(E.direccion)}</span><span>Válida para 1 persona</span></div>
    <div class="dress"><span class="eyebrow">Código de vestimenta sugerido</span><div class="sw"><i style="background:linear-gradient(135deg,#e9ecef,#a9b0b6 55%,#eef0f2)"></i><i style="background:#efe6d2"></i><i style="background:#1f1d1b"></i></div><span>Plateado, crema y negro</span></div>
    <p class="rsvpby">Confirma antes del ${E.limite}</p>
@@ -240,7 +240,7 @@ function msg(g) {
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
   if (g.estado === "sin-respuesta" && isEsp(g)) return `Hola, ${n} ✨
 
-Eres una de las personas que quiero tener cerca, de manera especial, en el lanzamiento de mi nuevo poemario, ${libro}. Para mí es una forma de agradecer a quienes han hecho posible este camino.
+Eres una de las personas que quiero tener cerca, de manera especial, en el lanzamiento de mi nuevo poemario, ${libro}.
 
 Será una noche para habitar el universo del libro: sus palabras, su música y sus pinturas, y celebrar juntos que hoy existe.
 
