@@ -1,0 +1,36 @@
+import crypto from "node:crypto";
+import { sb, send, readJson, clean, enc, adminOk } from "./_lib.js";
+
+const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
+const slug = s => (s || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "inv";
+
+async function todo() {
+  const [pedidos, invitados, avisos] = await Promise.all([
+    sb("pedidos?select=*&order=creado.desc&limit=500"),
+    sb("invitados?select=*&order=creado.asc"),
+    sb("avisos?select=*&order=fecha.desc&limit=500")
+  ]);
+  // los intentos de pago sin completar se muestran solo durante 2 días
+  const corte = Date.now() - 2 * 864e5;
+  return { pedidos: pedidos.filter(p => p.pago === "aprobado" || new Date(p.creado).getTime() > corte), invitados, avisos };
+}
+
+export default async function handler(req, res) {
+  if (!adminOk(req)) return send(res, 401, { error: "Contraseña incorrecta" });
+  try {
+    if (req.method === "GET") return send(res, 200, await todo());
+    const b = await readJson(req);
+    if (b.action === "crear") {
+      const nombre = clean(b.nombre, 120), celular = clean(b.celular, 30);
+      if (!nombre || !celular) return send(res, 400, { error: "Escribe el nombre y el celular." });
+      const code = slug(nombre) + "-" + crypto.randomBytes(3).toString("hex");
+      await sb("invitados", { method: "POST", body: { code, nombre, celular, tipo: b.tipo === "especial" ? "especial" : "compra" }, prefer: "return=minimal" });
+    } else if (b.action === "estado") {
+      if (!ESTADOS.includes(b.estado)) return send(res, 400, { error: "Estado no válido" });
+      await sb(`pedidos?id=eq.${enc(clean(b.id, 80))}`, { method: "PATCH", body: { estado: b.estado } });
+    } else if (b.action === "liberar") {
+      await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&estado=eq.confirmado`, { method: "PATCH", body: { estado: "cancelo", cupo: null } });
+    } else return send(res, 400, { error: "Acción no válida" });
+    send(res, 200, await todo());
+  } catch (e) { console.error(e); send(res, 500, { error: "Algo falló: " + e.message.slice(0, 200) }); }
+}

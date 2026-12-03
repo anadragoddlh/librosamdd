@@ -1,0 +1,503 @@
+import { CONFIG } from "./config.js";
+
+const $ = (s, r = document) => r.querySelector(s);
+const cop = n => "$" + Number(n).toLocaleString("es-CO");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const P = CONFIG.productos, E = CONFIG.evento;
+const dias = Math.max(0, Math.ceil((new Date(E.fechaISO) - Date.now()) / 864e5));
+const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
+const LABEL = { "sin-respuesta": ["Sin responder", "wait"], "confirmado": ["Confirmado", "ok"], "espera": ["Lista de espera", "list"], "cancelo": ["Canceló", "alert"], "no-asiste": ["No asistirá", "no"] };
+const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, "no-asiste": 4 };
+const isEsp = g => g && g.tipo === "especial";
+const first = g => (g.nombre || "").trim().split(/\s+/)[0];
+const fechaFin = E.fecha.toLowerCase().replace(/^\S+ /, "");
+const wa = (cel, text) => { let d = String(cel || "").replace(/\D/g, ""); if (d.length === 10 && d[0] === "3") d = "57" + d; return d ? "https://wa.me/" + d + "?text=" + encodeURIComponent(text) : ""; };
+const CHK = `<label class="chk"><input type="checkbox" name="acepto" value="si"><span>Acepto la <button type="button" class="linkish" data-legal="datos">política de tratamiento de datos</button></span></label>`;
+
+const S = { cart: {}, sheet: null, draft: null, frag: null, legal: null, back: null, msg: "", flow: null, confirm: null,
+  guest: null, info: null, avisado: false, admin: null, pass: "", gracias: null, busy: false };
+try { S.cart = JSON.parse(localStorage.getItem("carrito") || "{}"); } catch (e) {}
+try { S.pass = sessionStorage.getItem("panel") || ""; } catch (e) {}
+const saveCart = () => { try { localStorage.setItem("carrito", JSON.stringify(S.cart)); } catch (e) {} };
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3600); }
+async function api(path, body, extraHeaders = {}) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", ...extraHeaders }, body: body ? JSON.stringify(body) : undefined });
+  let data = {}; try { data = await r.json(); } catch (e) {}
+  if (!r.ok) { const err = new Error(data.error || "Algo falló. Intenta de nuevo."); err.status = r.status; throw err; }
+  return data;
+}
+const adminApi = (body) => api("/api/admin", body || null, { "x-admin-pass": S.pass });
+
+// ---------- rutas ----------
+function route() {
+  const p = location.pathname;
+  if (p.startsWith("/panel")) return "panel";
+  if (p.startsWith("/i/")) return "inv";
+  if (p.startsWith("/gracias")) return "gracias";
+  return "tienda";
+}
+const code = () => decodeURIComponent(location.pathname.split("/")[2] || "");
+
+// ---------- Bold ----------
+let boldReady;
+function loadBold() {
+  if (!boldReady) boldReady = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://checkout.bold.co/library/boldPaymentButton.js";
+    s.onload = () => res(); s.onerror = () => { boldReady = null; rej(new Error("No se pudo abrir Bold. Revisa tu conexión.")); };
+    document.head.appendChild(s);
+  });
+  return boldReady;
+}
+async function pagar(payload, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const r = await api("/api/checkout", payload);
+    await loadBold();
+    const c = new window.BoldCheckout({ orderId: r.orderId, currency: r.currency, amount: r.amount, apiKey: r.apiKey,
+      integritySignature: r.integritySignature, description: r.description, redirectionUrl: r.redirectionUrl, customerData: r.customerData });
+    c.open();
+  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+}
+
+// ---------- tienda ----------
+function cover(k) {
+  return k === "libro1"
+    ? `<img class="cover-img" src="/img/sinergia.jpg" alt="Portada de ${esc(P.libro1.nombre)}: ${esc(P.libro1.sub)}" width="720" height="1050">`
+    : `<img class="cover-img" src="/img/anonimo.jpg" alt="Portada de ${esc(P.preventa.nombre)}" width="477" height="767">`;
+}
+function tienda() {
+  return `
+ <div class="ship">Envíos a Barranquilla desde ${cop(CONFIG.envios.bq.precio)} · Gratis desde ${cop(CONFIG.envioGratisDesde)}</div>
+ <header class="top"><div class="w">
+   <a class="brand" href="/">${esc(CONFIG.autor)}</a>
+   <div class="links"><a href="#primero">Primer libro</a><a href="#preventa">Preventa</a><a href="#autora">La autora</a><a href="#preguntas">Preguntas</a>
+   <button class="cartbtn" data-open-cart>Carrito (<span class="num">${count()}</span>)</button></div>
+ </div></header>
+ <div class="hero light"><div class="w">
+   <div>
+     <span class="eyebrow">Nuevo poemario · Preventa</span><h1>De: Anónimo,<br>Para: Hipotético</h1>
+     <p class="lead">¿Quiénes somos en la memoria de quienes nos han amado? Reserva el nuevo libro antes del lanzamiento y, mientras llega, empieza por el primero.</p>
+     <p class="award">Autora dos veces ganadora del Premio Distrital de Poesía</p>
+     ${dias > 0 ? `<p class="count"><b class="num">${dias}</b><span>días para<br>el lanzamiento</span></p>` : ""}
+     <div class="cta"><a class="btn" href="#preventa">Reservar el segundo libro</a><a class="btn alt" href="#primero">Comprar el primero</a></div>
+   </div>
+   <div class="hero-art"><img src="/img/candelabro.png" alt="Candelabro con mangos, limones y velas, ilustración de la portada de ${esc(P.preventa.nombre)}" width="848" height="1000"></div>
+ </div></div>
+
+ <section class="band" id="primero"><div class="w split">
+   ${cover("libro1")}
+   <div><span class="eyebrow">${P.libro1.tipo}</span><h2>${esc(P.libro1.nombre)}</h2>
+   <p class="sub2">${esc(P.libro1.sub)}</p>
+   <p class="copy">Nace de la necesidad de describir lo común como si se tratara de pinturas sobre un lienzo: una antología de sentimientos construida entre palabras, imágenes, recuerdos y percepciones. Sus textos se detienen en lo que suele pasar desapercibido: un gesto, una ausencia, una mirada, el color del cielo, el calor sobre la piel.</p>
+   <p class="copy">Cada texto lleva como título un vocablo del idioma español. Algunas palabras han caído en el olvido; otras adquieren nuevos sentidos. Así, el libro se convierte en una suerte de diccionario literario donde las palabras no solo se definen: se sienten, se recuerdan y se resignifican.</p>
+   <div class="price"><b class="num">${cop(P.libro1.precio)}</b></div>
+   <div class="facts"><span>Antología · 2021</span><span>Con ilustraciones</span><span>Disponible ahora</span><span>Dedicatoria opcional</span></div>
+   <div class="actions"><button class="btn" data-add="libro1">Agregar al carrito</button></div></div>
+ </div></section>
+
+ <section class="band river" id="preventa"><div class="w split">
+   ${cover("preventa")}
+   <div><span class="eyebrow">Preventa</span><h2>${esc(P.preventa.nombre)}</h2>
+   <p class="ask">¿Quiénes somos en la memoria de quienes nos han amado?</p>
+   <p class="copy">Este poemario explora, con palabras, música y pintura, las identidades que construimos a través del amor, el tiempo, la ausencia y la extrañeza de lo presente. Lo anónimo es aquello que somos sin alcanzar a conocernos por completo. Lo hipotético habita en las imágenes que construimos de quienes amamos.</p>
+   <div class="perks"><span class="eyebrow">Solo en preventa</span><ul><li>Lo recibes antes que nadie</li><li>Dedicatoria personalizada</li></ul></div>
+   <div class="price"><b class="num">${cop(P.preventa.precio)}</b><s class="num">${cop(P.preventa.despues)} después del lanzamiento</s></div>
+   <div class="facts"><span>Se envía desde el ${esc(fechaFin)}</span><span>Poemario</span><span>Envío a domicilio</span></div>
+   <div class="actions"><button class="btn" data-add="preventa">Reservar mi ejemplar</button></div></div>
+ </div></section>
+
+ <div class="combo"><div class="w">
+   <div><span class="eyebrow">Combo</span><h2>Llévate los dos por ${cop(P.combo.precio)}</h2></div>
+   <button class="btn" data-add="combo">Agregar los dos</button>
+ </div></div>
+
+ <section class="band" id="envios"><div class="w">
+   <h2 style="font-size:clamp(2rem,4.5vw,3.1rem)">Envíos</h2>
+   <div class="rates">
+     <div><b class="num">${cop(CONFIG.envios.bq.precio)}</b>Barranquilla, ${CONFIG.envios.bq.tiempo}</div>
+     <div><b class="num">${cop(CONFIG.envios.co.precio)}</b>Resto de Colombia, ${CONFIG.envios.co.tiempo}</div>
+     <div><b>Gratis</b>En pedidos desde ${cop(CONFIG.envioGratisDesde)}</div>
+   </div>
+ </div></section>
+ <section class="band author" id="autora"><div class="w split">
+   <img class="photo" src="/img/ana.jpg" alt="Retrato de ${esc(CONFIG.autor)}" width="900" height="1350">
+   <div><span class="eyebrow">Sobre la autora</span><h2>${esc(CONFIG.autor)}</h2>
+   <p class="copy">Barranquillera y artista en todas sus formas, explora la escritura, la pintura y lo audiovisual. Comunicadora social y periodista, dos veces ganadora del Premio Distrital de Poesía, forja un universo creativo con los hilos de la contemplación cotidiana, plasmando con arte una mirada despierta ante la vida.</p>
+   <p class="copy">Autora de <i>Sinergia dicotómica: Antología de sentimientos</i> (2021), creó también el podcast <i>Notas de voz al atardecer</i> y dirige Festivia, un espacio para transformar su creatividad en productos, piezas, ideas y proyectos que extienden ese universo más allá de las palabras.</p>
+   <div class="actions"><a class="btn alt" href="https://www.instagram.com/anamdrago/" target="_blank" rel="noopener">@anamdrago</a><a class="btn alt" href="https://www.instagram.com/festiviashop/" target="_blank" rel="noopener">@festiviashop</a>${CONFIG.podcast ? `<a class="btn alt" href="${esc(CONFIG.podcast)}" target="_blank" rel="noopener">Escuchar el podcast</a>` : ""}</div></div>
+ </div></section>
+ <section class="band" id="preguntas"><div class="w split">
+   <div><h2>Preguntas frecuentes</h2></div>
+   <div class="faq">
+    <details><summary>¿Cuándo llega mi libro de preventa?</summary><p>Los ejemplares de ${esc(P.preventa.nombre)} se envían a partir del ${esc(fechaFin)}. En Barranquilla llegan en ${CONFIG.envios.bq.tiempo} y al resto de Colombia en ${CONFIG.envios.co.tiempo}.</p></details>
+    <details><summary>¿Cuánto cuesta el envío?</summary><p>${cop(CONFIG.envios.bq.precio)} en Barranquilla y ${cop(CONFIG.envios.co.precio)} al resto de Colombia. Es gratis en pedidos desde ${cop(CONFIG.envioGratisDesde)}.</p></details>
+    <details><summary>¿Cómo puedo pagar?</summary><p>Con Nequi, PSE, Botón Bancolombia, QR Bre-B o tarjeta, a través de Bold. El pago se confirma solo: no tienes que enviar comprobante.</p></details>
+    <details><summary>¿Puedo regalarlo?</summary><p>Sí. Al pagar, marca "Es para regalo" y escribe el mensaje para la tarjeta. También puedes pedir una dedicatoria.</p></details>
+   </div>
+ </div></section>
+ <section class="band aviso light" id="avisame"><div class="w split">
+   <div><span class="eyebrow">Quédate cerca</span><h2>Déjame tus datos</h2><p class="copy">Te aviso cuando salga el libro, de nuevas presentaciones y de lo próximo que escriba.</p></div>
+   ${S.avisado ? `<div class="form done"><h2>¡Listo!</h2><p>Te escribo apenas haya novedades.</p></div>` : `<form class="form" id="aviso" novalidate>
+    <div class="f"><label for="a-n">Nombre</label><input id="a-n" name="nombre" autocomplete="name"></div>
+    <div class="f"><label for="a-t">WhatsApp</label><input id="a-t" name="celular" inputmode="tel" autocomplete="tel"></div>
+    ${CHK}
+    <p class="err" id="a-err" hidden></p>
+    <button class="btn">Avísame</button></form>`}
+ </div></section>
+ <section class="apoyos sutil" aria-label="Con el apoyo de"><div class="w"><span class="eyebrow">Con el apoyo de</span>
+  <img src="/img/logo-alcaldia.png" alt="Alcaldía de Barranquilla" style="height:30px" width="136" height="30">
+  <img src="/img/logo-estimulos.png" alt="Sistema Distrital de Estímulos" style="height:28px" width="169" height="28">
+  <img src="/img/logo-festivia-negro.png" alt="Festivia" style="height:38px" width="65" height="38">
+ </div></section>
+ ${footer()}`;
+}
+function footer() {
+  return `<footer><div class="w"><span>© 2026 ${esc(CONFIG.autor)} · WhatsApp <a href="https://www.instagram.com/${CONFIG.instagramContacto}/" target="_blank" rel="noopener">@${CONFIG.instagramContacto}</a></span>
+   <span class="legal-links"><button type="button" data-legal="terminos">Términos de compra</button><button type="button" data-legal="datos">Tratamiento de datos</button><button type="button" data-legal="envios">Política de envíos</button></span></div></footer>`;
+}
+
+// ---------- invitación ----------
+function apoyos() {
+  return `<section class="apoyos" aria-label="Apoyan"><div class="w"><div class="inst"><img src="/img/logo-alcaldia.png" alt="Alcaldía de Barranquilla" style="height:32px" width="145" height="32"><img src="/img/logo-estimulos.png" alt="Sistema Distrital de Estímulos" style="height:30px" width="181" height="30"></div><span class="eyebrow">Apoyan</span>
+  <img src="/img/logo-festivia.png" alt="Festivia" style="height:44px" width="75" height="44">
+  <img src="/img/logo-clena.png" alt="Clena" style="height:26px" width="117" height="26">
+  <img src="/img/logo-cuchara.png" alt="La Cuchara Colorá" style="height:54px" width="73" height="54">
+  <img src="/img/logo-escenarium.png" alt="Escenarium Event Solutions" style="height:46px" width="54" height="46">
+  <img src="/img/logo-baqreads.png" alt="Baqreads" style="height:28px" width="87" height="28">
+  <img src="/img/logo-chachara.png" alt="La Cháchara" style="height:38px" width="101" height="38">
+ </div></section>`;
+}
+function gcal() {
+  const f = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Lanzamiento de " + P.preventa.nombre) + "&dates=" + f(E.fechaISO) + "/" + f(E.finISO) + "&location=" + encodeURIComponent(E.lugar + ", " + E.direccion) + "&details=" + encodeURIComponent("Tu asistencia está confirmada. Válida para 1 persona. Código de vestimenta sugerido: " + E.vestimenta + ".");
+}
+function invitacion() {
+  const g = S.guest, info = S.info;
+  if (!g) return `<div class="invite light"><div class="w"><div class="card"><span class="eyebrow">Invitación</span><h1>${S.info === false ? "No encontramos esta invitación" : "Cargando…"}</h1>${S.info === false ? `<p style="margin-top:16px">Revisa el enlace que te llegó.</p>` : ""}</div></div></div>`;
+  const l = info.libres, oc = E.cupos - l;
+  const seats = Array.from({ length: E.cupos }, (_, i) => `<div class="seat ${i < oc ? "t" : ""}"></div>`).join("");
+  return `<div class="invite light"><div class="w">
+  <div class="card"><img class="orn" src="/img/limon.png" alt="">
+   <p class="for">Para <b>${esc(g.nombre)}</b></p>
+   <h1>Lanzamiento de ${esc(P.preventa.nombre)}</h1>
+   <p class="exp">Una experiencia para habitar el universo de este poemario, que explora con palabras, música y pintura quiénes somos en la memoria de quienes nos han amado. Una noche para conocer de cerca cómo nació, celebrar que hoy existe y agradecer a quienes lo hacen posible.</p>
+   <div class="when"><b>${E.fecha}, ${E.hora}</b><span>${esc(E.lugar)}</span><span class="small">${esc(E.direccion)}</span><span>Válida para 1 persona</span></div>
+   <div class="dress"><span class="eyebrow">Código de vestimenta sugerido</span><div class="sw"><i style="background:linear-gradient(135deg,#e9ecef,#a9b0b6 55%,#eef0f2)"></i><i style="background:#efe6d2"></i><i style="background:#1f1d1b"></i></div><span>Plateado, crema y negro</span></div>
+   <p class="rsvpby">Confirma antes del ${E.limite}</p>
+   <div class="seats" role="img" aria-label="${oc} de ${E.cupos} cupos confirmados">${seats}</div>
+   <p class="left num">${l === 0 ? `Los ${E.cupos} cupos están confirmados` : l === 1 ? "Queda 1 cupo" : `Quedan ${l} de ${E.cupos} cupos`}</p>
+  </div>
+  ${tarjeta(g, l)}
+ </div></div>${apoyos()}`;
+}
+const opt = (name, v, t, p, c) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${c ? "checked" : ""}><span>${t}<b class="num">${p}</b></span></label>`;
+function tarjeta(g, l) {
+  const n = esc(first(g));
+  if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Puesto ${g.cupo}</h2>
+   <p>${n ? n + ", te" : "Te"} esperamos el ${E.fecha.toLowerCase()} a las ${E.hora}${isEsp(g) ? "" : ` Tu ejemplar de ${esc(g.libro)} te espera ese día.`}</p>
+   <p class="note">El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
+   <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
+   ${g.reconfirmado ? `<p class="hint">Reconfirmaste tu asistencia. ¡Nos vemos!</p>`
+      : `<div class="gate"><p><b>¿Sigues viniendo al lanzamiento?</b></p>
+     <button class="btn" data-rsvp="reconfirmar">Sí, ahí estaré</button><button class="btn alt" data-rsvp="${S.confirm === "cancelar" ? "cancelar" : "pre-cancelar"}">${S.confirm === "cancelar" ? "¿Seguro? Liberar mi puesto" : "Ya no puedo ir"}</button></div>`}</div>`;
+  if (g.estado === "cancelo") return `<div class="form done"><h2>Liberaste tu puesto</h2><p>Gracias por avisar.${isEsp(g) || !g.libro ? "" : " Te escribimos para coordinar la entrega de tu libro."}</p></div>`;
+  if (g.estado === "no-asiste") {
+    if (isEsp(g)) return `<div class="form done"><h2>Gracias por avisar</h2><p>Te vamos a extrañar. Si cambias de opinión, aún puedes confirmar.</p><button class="btn alt" data-rsvp="reabrir">Cambié de opinión, quiero asistir</button></div>`;
+    if (g.libro) return `<div class="form done"><span class="eyebrow">Libro apartado</span><h2>Gracias${n ? ", " + n : ""}</h2><p>Tu ejemplar de ${esc(g.libro)} quedó pagado. Te escribimos para coordinar la entrega en Barranquilla.</p></div>`;
+    return `<form class="form" id="nolibro" novalidate><span class="eyebrow">Gracias por avisar</span><h2>Llévate el libro de todas formas</h2>
+   <p>Como invitado, puedes apartarlo y recogerlo en Barranquilla sin pagar envío.</p>
+   <div class="row2"><div class="f"><label for="x-e">Correo</label><input id="x-e" name="correo" type="email" autocomplete="email" value="${esc(g.correo)}"></div>
+   <div class="f"><label for="x-t">Celular</label><input id="x-t" name="celular" inputmode="tel" autocomplete="tel" value="${esc(g.celular)}"></div></div>
+   <div class="f"><span style="font-weight:500;font-size:.9rem">Tu libro</span>${opt("extra", "preventa", esc(P.preventa.nombre), cop(P.preventa.precio), true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>
+   <div class="f"><span style="font-weight:500;font-size:.9rem">Entrega</span>${opt("entrega", "recoger", "Recoger en Barranquilla", "Sin envío", true)}${opt("entrega", "domicilio", "Envío a domicilio", "Según tu ciudad")}</div>
+   ${CHK}<p class="err" id="x-err" hidden></p>
+   <button class="btn">Apartar mi libro</button>
+   <button type="button" class="btn alt" data-rsvp="reabrir">Cambié de opinión, quiero asistir</button></form>`;
+  }
+  if (l === 0) {
+    if (g.estado === "espera") return `<div class="form done"><span class="eyebrow">Lista de espera</span><h2>Eres el número ${S.info.posicion || 1} de la lista</h2><p>Si alguien libera su cupo, te escribimos para que confirmes.</p></div>`;
+    return `<div class="form done"><h2>Los ${E.cupos} cupos se llenaron</h2><p>Puedes quedar en la lista de espera. Si alguien no puede ir, te avisamos.</p>
+   <button class="btn" data-rsvp="espera">Anotarme en la lista de espera</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
+  }
+  if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
+   <p>${isEsp(g) ? "Eres parte de nuestras invitaciones especiales: no tienes que comprar nada. Confirma tu asistencia para apartar tu puesto." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
+   <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
+  return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
+   <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
+   <div class="f"><label for="r-t">Celular</label><input id="r-t" name="celular" inputmode="tel" required autocomplete="tel" value="${esc(g.celular)}"></div></div>
+   ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", esc(P.preventa.nombre), cop(P.preventa.precio), true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
+   ${CHK}<p class="err" id="r-err" hidden></p>
+   <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
+   <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
+   <p class="note">Al confirmar te comprometes a asistir: son solo ${E.cupos} puestos.</p></form>`;
+}
+function msg(g) {
+  const n = first(g), link = location.origin + "/i/" + g.code;
+  if (g.estado === "sin-respuesta" && isEsp(g)) return `Hola ${n}, quiero invitarte de manera especial al lanzamiento de ${P.preventa.nombre} el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar}. Confirma tu asistencia antes del ${E.limite} aquí: ${link}`;
+  if (g.estado === "sin-respuesta") return `Hola ${n}, te invito al lanzamiento de ${P.preventa.nombre} el ${E.fecha.toLowerCase()} a las ${E.hora} Son solo ${E.cupos} cupos y se confirman apartando el libro. Confirma antes del ${E.limite} aquí: ${link}`;
+  if (g.estado === "confirmado" && !g.reconfirmado) return `Hola ${n}, te recuerdo que el ${E.fecha.toLowerCase()} a las ${E.hora} es el lanzamiento de ${P.preventa.nombre} en la ${E.lugar} (${E.direccion}). Tu puesto es el ${g.cupo}. Código de vestimenta sugerido: ${E.vestimenta}. ¿Sigues viniendo? Confírmalo aquí: ${link}`;
+  if (g.estado === "confirmado") return `Hola ${n}, nos vemos el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar} (${E.direccion}). Tu puesto es el ${g.cupo}. Código de vestimenta sugerido: ${E.vestimenta}. ¡Te espero!`;
+  if (g.estado === "espera") return `Hola ${n}, se liberó un cupo para el lanzamiento de ${P.preventa.nombre}. Si quieres tomarlo, confirma aquí: ${link}`;
+  if (g.estado === "cancelo" && g.libro && !isEsp(g)) return `Hola ${n}, qué pena que no puedas ir. Tu libro ya está pagado: ¿cuándo te queda bien recogerlo?`;
+  if (g.estado === "no-asiste" && g.libro) return `Hola ${n}, tu ejemplar de ${g.libro} está listo. ¿Cuándo te queda bien recogerlo?`;
+  return "";
+}
+
+// ---------- panel ----------
+function panel() {
+  if (!S.admin) return `<div class="w panel"><form class="form login" id="login" novalidate><h2>Mi panel</h2>
+    <div class="f"><label for="p-p">Contraseña</label><input id="p-p" name="pass" type="password" autocomplete="current-password"></div>
+    <p class="err" id="p-err" hidden></p><button class="btn">Entrar</button></form></div>`;
+  const { pedidos, invitados, avisos } = S.admin;
+  const ok = pedidos.filter(o => o.pago === "aprobado");
+  const ventas = ok.reduce((a, o) => a + o.total, 0);
+  const pend = ok.filter(o => o.estado === "Por despachar").length;
+  const all = [...invitados].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9) || (a.cupo || 0) - (b.cupo || 0) || String(a.espera_desde || a.creado).localeCompare(String(b.espera_desde || b.creado)));
+  const conf = invitados.filter(x => x.estado === "confirmado").length;
+  const sinr = all.filter(x => x.estado === "sin-respuesta").length;
+  const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
+  const fecha = d => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
+  return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
+ <div class="kpis num">
+  <div><b>${cop(ventas)}</b><span>Ventas</span></div>
+  <div><b>${pend}</b><span>Por despachar</span></div>
+  <div><b>${conf}/${E.cupos}</b><span>Asistencia confirmada</span></div>
+  <div><b>${sinr}</b><span>Invitados sin responder</span></div>
+ </div>
+
+ <h2>Invitados al lanzamiento</h2>
+ <form class="addrow" id="nuevo" novalidate>
+  <div class="f"><label for="n-n">Nombre del invitado</label><input id="n-n" name="nombre" autocomplete="off"></div>
+  <div class="f"><label for="n-t">Celular</label><input id="n-t" name="celular" inputmode="tel" autocomplete="off"></div>
+  <div class="f"><label for="n-k">Tipo</label><select id="n-k" name="tipo"><option value="compra">Con compra del libro</option><option value="especial">Especial, sin compra</option></select></div>
+  <button class="btn">Crear invitación</button>
+ </form>
+ <p class="err" id="n-err" hidden></p>
+ ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
+ ${all.length ? `<div class="tw"><table><thead><tr><th>Invitado</th><th>Estado</th><th>Puesto</th><th>Libro</th><th></th></tr></thead><tbody>
+ ${all.map(g => { const [lab, c] = LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<tr><td><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? "<br>" + esc(g.correo) : ""}</div></td>
+ <td><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</td>
+ <td class="num">${g.cupo || "—"}</td><td>${isEsp(g) ? "Sin compra" : esc(g.libro || "—")}</td>
+ <td><div class="acts"><a href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${w ? `<a href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="cp" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar puesto"}</button>` : ""}</div></td></tr>`; }).join("")}
+ </tbody></table></div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
+
+ <h2>Recordatorios</h2>
+ <ol class="steps">
+  <li><b>Al crear la invitación</b><span>Envíale su enlace personal con el botón Abrir WhatsApp.</span></li>
+  <li><b>${E.limite[0].toUpperCase() + E.limite.slice(1)}</b><span>Fecha límite para confirmar. A quien no haya respondido puedes liberarle el cupo a la lista de espera.</span></li>
+  <li><b>${E.reconfirmar[0].toUpperCase() + E.reconfirmar.slice(1)}</b><span>Recordatorio por WhatsApp con fecha, hora, lugar, puesto y código de vestimenta, y la pregunta "¿Sigues viniendo?". Usa Abrir WhatsApp en cada confirmado.</span></li>
+ </ol>
+
+ <h2>Pedidos</h2>
+ ${pedidos.length ? `<div class="tw"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Enviar a</th><th>Libros</th><th>Total</th><th>Estado</th></tr></thead><tbody>
+ ${pedidos.map(o => `<tr><td class="num"><b>${esc(o.id)}</b><div class="small">${fecha(o.creado)}</div>${o.pago !== "aprobado" ? `<span class="chip ${o.pago === "pendiente" ? "wait" : "alert"}">${o.pago === "pendiente" ? "Pago sin completar" : "Pago " + esc(o.pago)}</span>` : ""}</td>
+ <td>${esc(o.nombre)}<div class="small">${esc(o.celular)}<br>${esc(o.correo)}</div></td>
+ <td>${esc(o.direccion)}<div class="small">${esc(o.ciudad)}</div></td>
+ <td>${(o.items || []).map(i => `${i.q} × ${esc(P[i.id]?.nombre || i.id)}`).join("<br>")}${o.regalo ? `<div class="small">Regalo para ${esc(o.regalo.para || "—")}${o.regalo.tarjeta ? `: "${esc(o.regalo.tarjeta)}"` : ""}</div>` : ""}${o.dedicatoria ? `<div class="small">Dedicatoria: ${esc(o.dedicatoria)}</div>` : ""}${o.nota ? `<div class="small"><b>${esc(o.nota)}</b></div>` : ""}</td>
+ <td class="num">${cop(o.total)}</td>
+ <td>${o.pago === "aprobado" ? `<select aria-label="Estado del pedido ${esc(o.id)}" data-estado="${esc(o.id)}">${ESTADOS.map(s => `<option ${s === o.estado ? "selected" : ""}>${s}</option>`).join("")}</select>` : "—"}</td></tr>`).join("")}
+ </tbody></table></div>` : `<p class="empty">Todavía no hay pedidos.</p>`}
+
+ <h2>Quieren que les avises</h2>
+ ${avisos.length ? `<div class="tw"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th></tr></thead><tbody>${avisos.map(a => `<tr><td>${esc(a.nombre)}</td><td>${esc(a.celular)}</td><td class="num">${fecha(a.fecha)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">Aquí aparecen las personas que dejen sus datos en "Déjame tus datos".</p>`}
+ </div>`;
+}
+
+// ---------- gracias ----------
+function gracias() {
+  const g = S.gracias;
+  if (!g) return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt=""><h1>Verificando tu pago…</h1><p class="exp">Esto toma unos segundos.</p></div></div></div>`;
+  const back = g.invitado ? `/i/${encodeURIComponent(g.invitado)}` : "/";
+  let h;
+  if (g.pago === "aprobado") h = `<span class="eyebrow">Pago recibido</span><h1>Gracias, ${esc((g.nombre || "").split(" ")[0])}</h1>
+    <p class="exp">${g.tipo === "evento" ? (g.cupo ? `Tu asistencia quedó confirmada. Tu puesto en el lanzamiento es el ${g.cupo} y tu libro te espera ese día.` : "Recibimos tu pago. Te escribiremos para confirmar tu puesto.") : g.tipo === "recoger" ? "Tu ejemplar quedó apartado. Te escribimos para coordinar la entrega en Barranquilla." : `Tu pedido ${esc(g.id)} quedó registrado por ${cop(g.total)}. Te escribiremos cuando salga tu envío.`}</p>`;
+  else if (g.pago === "pendiente") h = `<span class="eyebrow">Pago en proceso</span><h1>Tu pago se está procesando</h1><p class="exp">Algunos pagos por PSE tardan unos minutos. Esta página se actualiza sola.</p>`;
+  else h = `<span class="eyebrow">Pago no completado</span><h1>No se pudo completar el pago</h1><p class="exp">No se hizo ningún cobro. Puedes intentarlo de nuevo con otro medio de pago.</p>`;
+  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">${h}<a class="btn" style="margin-top:18px" href="${back}">${g.invitado ? "Volver a mi invitación" : "Volver a la tienda"}</a></div></div></div>`;
+}
+async function cargarGracias(intento = 0) {
+  const id = new URLSearchParams(location.search).get("bold-order-id");
+  if (!id) { S.gracias = { pago: "rechazado" }; render(); return; }
+  try { S.gracias = await api("/api/estado?orden=" + encodeURIComponent(id)); } catch (e) { S.gracias = { pago: "pendiente" }; }
+  if (S.gracias.pago === "aprobado" && S.gracias.tipo === "tienda") { S.cart = {}; saveCart(); }
+  render();
+  if (S.gracias.pago === "pendiente" && intento < 20) setTimeout(() => cargarGracias(intento + 1), 6000);
+}
+
+// ---------- hojas laterales ----------
+const LEGAL = {
+  datos: ["Política de tratamiento de datos", () => `
+  <p><b>Responsable:</b> ${esc(CONFIG.autor)}, Barranquilla, Colombia.${CONFIG.contacto ? " Contacto: " + esc(CONFIG.contacto) + "." : ""}</p>
+  <p>Esta política sigue la Ley 1581 de 2012 y el Decreto 1377 de 2013.</p>
+  <h3>Qué datos recogemos</h3><p>Nombre, correo, celular, dirección de envío y los datos de tu compra o de tu invitación. Los pagos los procesa Bold: aquí no se guardan datos de tarjetas ni de cuentas bancarias.</p>
+  <h3>Para qué los usamos</h3><p>Para procesar y enviar tus pedidos, gestionar las invitaciones y los cupos del lanzamiento, y enviarte confirmaciones y recordatorios. Solo si lo autorizas, para avisarte de lanzamientos y novedades.</p>
+  <h3>Con quién los compartimos</h3><p>Solo con la transportadora y la pasarela de pagos, en lo necesario para cumplir tu pedido.</p>
+  <h3>Tus derechos</h3><p>Puedes conocer, actualizar, rectificar y suprimir tus datos, revocar tu autorización, pedir prueba de ella y presentar quejas ante la Superintendencia de Industria y Comercio. Las consultas se responden en máximo 10 días hábiles y los reclamos en máximo 15 días hábiles.</p>
+  <h3>Vigencia</h3><p>Rige desde su publicación. Tus datos se conservan mientras sean necesarios para estas finalidades.</p>`],
+  terminos: ["Términos de compra", () => `
+  <p>Los precios están en pesos colombianos e incluyen todo menos el envío, que se suma al pagar.</p>
+  <h3>Preventa</h3><p>El pago reserva tu ejemplar de ${esc(P.preventa.nombre)}, que se envía a partir del ${esc(fechaFin)}. Si la fecha cambia, te avisamos y puedes pedir la devolución de tu dinero.</p>
+  <h3>Pagos</h3><p>Se procesan con Bold: Nequi, PSE, Botón Bancolombia, QR Bre-B y tarjetas.</p>`],
+  envios: ["Política de envíos", () => `
+  <h3>Tarifas y tiempos</h3><p>Barranquilla: ${cop(CONFIG.envios.bq.precio)}, ${CONFIG.envios.bq.tiempo}. Resto de Colombia: ${cop(CONFIG.envios.co.precio)}, ${CONFIG.envios.co.tiempo}. Envío gratis desde ${cop(CONFIG.envioGratisDesde)}.</p>
+  <h3>Si tu libro llega dañado</h3><p>Escríbenos en los 5 días siguientes a la entrega con fotos del libro y del empaque, y te enviamos uno nuevo sin costo.</p>`]
+};
+const count = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
+const subtotal = () => Object.entries(S.cart).reduce((a, [k, q]) => a + (P[k] ? P[k].precio * q : 0), 0);
+function sheet() {
+  const o = $("#overlay");
+  if (!S.sheet) { o.innerHTML = ""; document.body.style.overflow = ""; return; }
+  document.body.style.overflow = "hidden";
+  const head = t => `<div class="sheethead"><h2>${t}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>`;
+  let h = "";
+  if (S.sheet === "cart") {
+    const sub = subtotal(), falta = CONFIG.envioGratisDesde - sub;
+    h = head("Tu carrito") + (count() ? `
+   <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}</div>
+    <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(P[k].precio * q)}</div></div>`).join("")}</div>
+   ${falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
+   <div class="totals"><div class="t"><span>Subtotal</span><span class="num">${cop(sub)}</span></div></div>
+   <button class="btn" data-step="datos">Continuar</button>` : `<p>Tu carrito está vacío.</p><button class="btn" data-close>Volver a la tienda</button>`);
+  }
+  if (S.sheet === "datos") {
+    const d = S.draft || {};
+    h = head("Datos de envío") + `<form id="datos" class="done" novalidate>
+   <div class="f"><label for="c-n">Nombre completo</label><input id="c-n" name="nombre" autocomplete="name" value="${esc(d.nombre)}"></div>
+   <div class="row2"><div class="f"><label for="c-e">Correo</label><input id="c-e" name="correo" type="email" autocomplete="email" value="${esc(d.correo)}"></div>
+   <div class="f"><label for="c-t">Celular</label><input id="c-t" name="celular" inputmode="tel" autocomplete="tel" value="${esc(d.celular)}"></div></div>
+   <div class="f"><label for="c-z">Destino</label><select id="c-z" name="zona">${Object.entries(CONFIG.envios).map(([k, v]) => `<option value="${k}" ${d.zona === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></div>
+   <div class="f"><label for="c-c">Barrio y ciudad</label><input id="c-c" name="ciudad" value="${esc(d.ciudad)}"></div>
+   <div class="f"><label for="c-d">Dirección</label><input id="c-d" name="direccion" autocomplete="street-address" value="${esc(d.direccion)}"></div>
+   <label class="chk"><input type="checkbox" id="c-g" name="regalo" value="si" ${d.regalo ? "checked" : ""}><span>Es para regalo</span></label>
+   <div id="regalo-box" class="done" ${d.regalo ? "" : "hidden"}><div class="f"><label for="c-p">¿Para quién es?</label><input id="c-p" name="para" value="${esc(d.para)}"></div>
+   <div class="f"><label for="c-m">Mensaje para la tarjeta</label><textarea id="c-m" name="tarjeta" rows="2">${esc(d.tarjeta)}</textarea></div></div>
+   <div class="f"><label for="c-x">Dedicatoria (opcional)</label><textarea id="c-x" name="dedicatoria" rows="2">${esc(d.dedicatoria)}</textarea></div>
+   ${CHK}<p class="err" id="c-err" hidden></p>
+   <button class="btn">Ir a pagar</button>
+   <p class="note">Te llevamos a Bold para pagar con Nequi, PSE, Botón Bancolombia, QR Bre-B o tarjeta.</p></form>`;
+  }
+  if (S.sheet === "legal") {
+    const [t, f] = LEGAL[S.legal];
+    h = head(t) + `<div class="legal">${f()}</div><button class="btn" ${S.back ? "data-back" : "data-close"}>${S.back ? "Volver" : "Cerrar"}</button>`;
+  }
+  if (S.sheet === "msg") h = head("Mensaje para WhatsApp") + `<p>Copia este texto y pégalo en el chat de la persona.</p><textarea class="msg" id="msgtxt" readonly>${esc(S.msg)}</textarea><button class="btn" data-close>Listo</button>`;
+  o.innerHTML = `<div class="shade" data-shade><aside class="sheet" role="dialog" aria-modal="true">${h}</aside></div>`;
+  const m = $("#msgtxt"); if (m) { m.focus(); m.select(); }
+}
+
+// ---------- render ----------
+function render() {
+  const r = route();
+  const keep = {}; ["rsvp", "nuevo", "nolibro", "aviso"].forEach(id => { if ($("#" + id)) keep[id] = new FormData($("#" + id)); });
+  $("#app").innerHTML = r === "panel" ? panel() : r === "inv" ? invitacion() : r === "gracias" ? gracias() : tienda();
+  for (const id in keep) { const f = $("#" + id); if (!f) continue; for (const [k, v] of keep[id]) { const el = f.elements[k]; if (!el) continue; if (el.type === "checkbox") el.checked = true; else if (el.length && el[0] && el[0].type === "radio") [...el].forEach(x => x.checked = x.value === v); else el.value = v; } }
+}
+async function cargarInvitacion() {
+  try { const d = await api("/api/invitacion?code=" + encodeURIComponent(code())); S.guest = d.invitado; S.info = d; }
+  catch (e) { S.guest = null; S.info = false; }
+  render();
+}
+async function accionInv(action, datos, btn) {
+  if (btn) btn.disabled = true;
+  try { const d = await api("/api/invitacion", { code: code(), action, datos }); S.guest = d.invitado; S.info = d; S.flow = null; S.confirm = null; render(); return true; }
+  catch (e) { toast(e.message); if (btn) btn.disabled = false; return false; }
+}
+async function cargarPanel() {
+  if (!S.pass) { render(); return; }
+  try { S.admin = await adminApi(); }
+  catch (e) { S.admin = null; if (e.status === 401) { S.pass = ""; try { sessionStorage.removeItem("panel"); } catch (x) {} } else toast(e.message); }
+  render();
+}
+function valid(data, req) {
+  for (const k of req) if (!String(data[k] || "").trim()) return "Completa todos los campos para continuar.";
+  if (req.includes("correo") && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.correo)) return "Revisa el correo: falta algo en la dirección.";
+  if (!data.acepto) return "Acepta la política de tratamiento de datos para continuar.";
+  return "";
+}
+const showErr = (id, m) => { const x = $(id); x.textContent = m; x.hidden = false; };
+
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, data = Object.fromEntries(new FormData(f)), btn = f.querySelector("button:not([type=button])");
+  if (f.id === "datos") {
+    const m = valid(data, ["nombre", "correo", "celular", "ciudad", "direccion"]); if (m) return showErr("#c-err", m);
+    S.draft = data;
+    await pagar({ tipo: "tienda", items: S.cart, datos: data }, btn);
+  }
+  if (f.id === "rsvp") {
+    const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
+    if (isEsp(S.guest)) { if (await accionInv("confirmar", data, btn)) toast("Asistencia confirmada: puesto " + S.guest.cupo); return; }
+    await pagar({ tipo: "evento", code: code(), k: data.extra, datos: data }, btn);
+  }
+  if (f.id === "nolibro") {
+    const m = valid(data, ["correo", "celular"]); if (m) return showErr("#x-err", m);
+    const k = data.extra === "combo" ? "combo" : "preventa";
+    if (data.entrega === "domicilio") { S.cart = { [k]: 1 }; saveCart(); S.draft = { ...(S.draft || {}), nombre: S.guest.nombre, correo: data.correo, celular: data.celular }; S.sheet = "datos"; sheet(); return; }
+    await pagar({ tipo: "recoger", code: code(), k, datos: data }, btn);
+  }
+  if (f.id === "aviso") {
+    if (!String(data.nombre || "").trim() || !String(data.celular || "").trim()) return showErr("#a-err", "Escribe tu nombre y tu WhatsApp.");
+    if (!data.acepto) return showErr("#a-err", "Acepta la política de tratamiento de datos para continuar.");
+    btn.disabled = true;
+    try { await api("/api/aviso", data); S.avisado = true; render(); toast("Listo, te aviso"); } catch (err) { btn.disabled = false; showErr("#a-err", err.message); }
+  }
+  if (f.id === "login") {
+    S.pass = data.pass || "";
+    try { S.admin = await adminApi(); try { sessionStorage.setItem("panel", S.pass); } catch (x) {} render(); }
+    catch (err) { showErr("#p-err", err.status === 401 ? "Contraseña incorrecta." : err.message); }
+  }
+  if (f.id === "nuevo") {
+    if (!String(data.nombre || "").trim() || !String(data.celular || "").trim()) return showErr("#n-err", "Escribe el nombre y el celular para crear la invitación.");
+    btn.disabled = true;
+    try { S.admin = await adminApi({ action: "crear", ...data }); f.reset(); render(); toast("Invitación creada para " + data.nombre.trim().split(" ")[0]); }
+    catch (err) { btn.disabled = false; showErr("#n-err", err.message); }
+  }
+});
+
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-copy],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  if (!t) return;
+  if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
+  if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
+  else if (t.dataset.dec) { const k = t.dataset.dec; S.cart[k]--; if (S.cart[k] <= 0) delete S.cart[k]; saveCart(); sheet(); render(); }
+  else if (t.hasAttribute("data-open-cart")) { S.sheet = "cart"; sheet(); }
+  else if (t.hasAttribute("data-close")) { S.sheet = null; sheet(); }
+  else if (t.dataset.step) { S.sheet = t.dataset.step; sheet(); }
+  else if (t.dataset.legal) { const fm = t.closest("form"); if (fm && fm.id === "datos") S.draft = Object.fromEntries(new FormData(fm)); S.back = S.sheet && S.sheet !== "legal" ? S.sheet : S.back; S.legal = t.dataset.legal; S.sheet = "legal"; sheet(); }
+  else if (t.hasAttribute("data-back")) { S.sheet = S.back || null; S.back = null; sheet(); }
+  else if (t.dataset.rsvp) {
+    const a = t.dataset.rsvp;
+    if (a === "si") { S.flow = "si"; render(); }
+    else if (a === "volver") { S.flow = null; render(); }
+    else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
+    else await accionInv(a, null, t);
+  }
+  else if (t.hasAttribute("data-reload")) cargarPanel();
+  else if (t.hasAttribute("data-logout")) { S.pass = ""; S.admin = null; try { sessionStorage.removeItem("panel"); } catch (x) {} render(); }
+  else if (t.dataset.copy) {
+    const g = S.admin.invitados.find(x => x.code === t.dataset.copy); if (!g) return; const text = msg(g);
+    const fallback = () => { S.msg = text; S.sheet = "msg"; sheet(); };
+    try { navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado. Pégalo en WhatsApp"), fallback); } catch (err) { fallback(); }
+  }
+  else if (t.dataset.free) {
+    const c = t.dataset.free;
+    if (S.confirm !== c) { S.confirm = c; render(); return; }
+    S.confirm = null;
+    try { S.admin = await adminApi({ action: "liberar", code: c }); render(); toast("Puesto liberado"); } catch (err) { toast(err.message); }
+  }
+});
+document.addEventListener("change", async e => {
+  if (e.target.id === "c-g") { const b = $("#regalo-box"); if (b) b.hidden = !e.target.checked; return; }
+  const id = e.target.dataset?.estado; if (!id) return;
+  try { S.admin = await adminApi({ action: "estado", id, estado: e.target.value }); toast("Estado actualizado"); } catch (err) { toast(err.message); }
+});
+
+// ---------- inicio ----------
+render();
+const r0 = route();
+if (r0 === "inv") cargarInvitacion();
+if (r0 === "panel") cargarPanel();
+if (r0 === "gracias") cargarGracias();
+if (r0 === "tienda" && location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 50);

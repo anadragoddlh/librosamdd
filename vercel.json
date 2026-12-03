@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    { "source": "/i/:code", "destination": "/index.html" },
+    { "source": "/panel", "destination": "/index.html" },
+    { "source": "/gracias", "destination": "/index.html" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [
+      { "key": "X-Content-Type-Options", "value": "nosniff" },
+      { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+    ] },
+    { "source": "/panel", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] },
+    { "source": "/i/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
+  ]
+}
