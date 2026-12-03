@@ -234,14 +234,85 @@ function tarjeta(g, l) {
    <p class="note">Al confirmar te comprometes a asistir: son solo ${E.cupos} puestos.</p></form>`;
 }
 function msg(g) {
-  const n = first(g), link = location.origin + "/i/" + g.code;
-  if (g.estado === "sin-respuesta" && isEsp(g)) return `Hola ${n}, quiero invitarte de manera especial al lanzamiento de ${P.preventa.nombre} el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar}. Confirma tu asistencia antes del ${E.limite} aquí: ${link}`;
-  if (g.estado === "sin-respuesta") return `Hola ${n}, te invito al lanzamiento de ${P.preventa.nombre} el ${E.fecha.toLowerCase()} a las ${E.hora} Son solo ${E.cupos} cupos y se confirman apartando el libro. Confirma antes del ${E.limite} aquí: ${link}`;
-  if (g.estado === "confirmado" && !g.reconfirmado) return `Hola ${n}, te recuerdo que el ${E.fecha.toLowerCase()} a las ${E.hora} es el lanzamiento de ${P.preventa.nombre} en la ${E.lugar} (${E.direccion}). Tu puesto es el ${g.cupo}. Código de vestimenta sugerido: ${E.vestimenta}. ¿Sigues viniendo? Confírmalo aquí: ${link}`;
-  if (g.estado === "confirmado") return `Hola ${n}, nos vemos el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar} (${E.direccion}). Tu puesto es el ${g.cupo}. Código de vestimenta sugerido: ${E.vestimenta}. ¡Te espero!`;
-  if (g.estado === "espera") return `Hola ${n}, se liberó un cupo para el lanzamiento de ${P.preventa.nombre}. Si quieres tomarlo, confirma aquí: ${link}`;
-  if (g.estado === "cancelo" && g.libro && !isEsp(g)) return `Hola ${n}, qué pena que no puedas ir. Tu libro ya está pagado: ¿cuándo te queda bien recogerlo?`;
-  if (g.estado === "no-asiste" && g.libro) return `Hola ${n}, tu ejemplar de ${g.libro} está listo. ¿Cuándo te queda bien recogerlo?`;
+  const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
+  const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
+  if (g.estado === "sin-respuesta" && isEsp(g)) return `Hola, ${n} ✨
+
+Eres una de las personas que quiero tener cerca, de manera especial, en el lanzamiento de mi nuevo poemario, ${libro}. Para mí es una forma de agradecer a quienes han hecho posible este camino.
+
+Será una noche para habitar el universo del libro: sus palabras, su música y sus pinturas, y celebrar juntos que hoy existe.
+
+${cuando}
+${donde}
+
+Tu invitación es un regalo: no tienes que comprar nada, solo confirmar tu asistencia antes del ${E.limite} aquí 👇
+${link}
+
+Con cariño,
+${F}`;
+  if (g.estado === "sin-respuesta") return `Hola, ${n} ✨
+
+Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
+
+Será una experiencia para habitar el universo del libro, conocer de cerca cómo nació y celebrar juntos que hoy existe.
+
+${cuando}
+${donde}
+
+Son solo ${E.cupos} puestos y tu lugar se aparta con tu ejemplar del libro, que te entrego esa noche. Me encantaría verte ahí.
+
+Confirma antes del ${E.limite} en tu invitación personal 👇
+${link}
+
+Con cariño,
+${F}`;
+  if (g.estado === "confirmado" && !g.reconfirmado) return `Hola, ${n} 🕯️
+
+Ya casi llega la noche: el ${E.fecha.toLowerCase()} a las ${E.hora} lanzamos ${libro}, y tu puesto ya te espera.
+
+${donde}
+   ${E.direccion}
+🪑 Tu puesto: ${g.cupo}
+✨ Código de vestimenta sugerido: ${E.vestimenta}
+
+¿Sigues conmigo? Confírmalo con un toque aquí 👇
+${link}
+
+Te espero,
+${F}`;
+  if (g.estado === "confirmado") return `Hola, ${n} 🕯️
+
+Todo está listo para encontrarnos el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar} (${E.direccion}).
+
+🪑 Tu puesto: ${g.cupo}
+✨ Código de vestimenta sugerido: ${E.vestimenta}
+
+Gracias por acompañarme en este momento. Nos vemos muy pronto.
+
+${F}`;
+  if (g.estado === "espera") return `Hola, ${n} ✨
+
+Se liberó un lugar para el lanzamiento de ${libro} y pensé en ti.
+
+${cuando}
+${donde}
+
+Si quieres tomarlo, confírmalo aquí antes de que vuele 👇
+${link}
+
+Con cariño,
+${F}`;
+  if (g.estado === "cancelo" && g.libro && !isEsp(g)) return `Hola, ${n}. Qué pena que no puedas acompañarme esa noche, te voy a extrañar.
+
+Tu ejemplar ya está separado para ti 📖 ¿Cuándo te queda bien recogerlo?
+
+${F}`;
+  if (g.estado === "no-asiste" && g.libro) return `Hola, ${n} 📖
+
+Tu ejemplar de *${g.libro}* ya está listo y te espera. ¿Cuándo te queda bien recogerlo?
+
+Gracias por estar cerca de este libro.
+${F}`;
   return "";
 }
 

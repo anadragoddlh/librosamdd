@@ -3,6 +3,7 @@
 // así que el precio que se ve es siempre el que se cobra.
 export const CONFIG = {
   autor: "Ana María Drago De La Hoz",
+  firma: "Ana María",       // cómo firmas los mensajes de WhatsApp
   contacto: "",            // correo de contacto para la política de datos
   instagramContacto: "festiviashop",
   podcast: "https://open.spotify.com/episode/5l7wa6NWHOXekR0EUPDo21",
