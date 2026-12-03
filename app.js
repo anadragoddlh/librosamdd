@@ -12,6 +12,9 @@ const isEsp = g => g && g.tipo === "especial";
 const isSim = g => g && g.tipo === "simbolica";
 const isReg = g => isEsp(g) && g.libro === "regalo";
 const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
+const KIND = g => g.estado === "sin-respuesta" ? (diaLimite() ? "limite" : "invitacion") : g.estado === "confirmado" ? (g.reconfirmado ? "vispera" : "recordatorio") : g.estado === "espera" ? "cupo" : "entrega";
+const KLAB = { invitacion: "Invitación enviada", limite: "Recordatorio del 8 enviado", recordatorio: "Recordatorio enviado", vispera: "Mensaje enviado", cupo: "Aviso de cupo enviado", entrega: "Mensaje enviado" };
+const enviado = g => !!(g.enviados || {})[KIND(g)];
 const codLibro = g => String(g.code || "").split("-").pop().toUpperCase();
 const hoyBog = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 const diaLimite = () => hoyBog() === E.limiteISO.slice(0, 10);
@@ -377,6 +380,7 @@ function panel() {
   const conf = invitados.filter(x => x.estado === "confirmado" && !isEsp(x)).length;
   const confEsp = invitados.filter(x => x.estado === "confirmado" && isEsp(x)).length, totEsp = invitados.filter(isEsp).length;
   const sinr = all.filter(x => x.estado === "sin-respuesta").length;
+  const porEnviar = all.filter(x => msg(x) && !enviado(x)).length;
   const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
   const fecha = d => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
   return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
@@ -386,6 +390,7 @@ function panel() {
   <div><b>${conf}/${E.cupos}</b><span>Cupos con libro confirmados</span></div>
   <div><b>${confEsp}/${totEsp}</b><span>Especiales confirmados</span></div>
   <div><b>${sinr}</b><span>Invitados sin responder</span></div>
+  <div><b>${porEnviar}</b><span>Mensajes por enviar</span></div>
  </div>
 
  <h2>Invitados al lanzamiento</h2>
@@ -401,6 +406,7 @@ function panel() {
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : isSim(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de regalo · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
@@ -610,6 +616,13 @@ document.addEventListener("click", async e => {
   }
 });
 document.addEventListener("change", async e => {
+  if (e.target.dataset && e.target.dataset.sent) {
+    const g = S.admin.invitados.find(x => x.code === e.target.dataset.sent); if (!g) return;
+    const k = KIND(g), on = e.target.checked;
+    g.enviados = { ...(g.enviados || {}), [k]: on ? new Date().toISOString() : null }; render();
+    try { await adminApi({ action: "enviado", code: g.code, kind: k, on }); } catch (err) { toast(err.message); cargarPanel(); }
+    return;
+  }
   if (e.target.id === "c-g") { const b = $("#regalo-box"); if (b) b.hidden = !e.target.checked; return; }
   const id = e.target.dataset?.estado; if (!id) return;
   try { S.admin = await adminApi({ action: "estado", id, estado: e.target.value }); toast("Estado actualizado"); } catch (err) { toast(err.message); }

@@ -14,6 +14,7 @@ create table if not exists invitados (
   confirmado_en timestamptz,
   creado timestamptz not null default now()
 );
+alter table invitados add column if not exists enviados jsonb not null default '{}';
 
 create table if not exists pedidos (
   id text primary key,

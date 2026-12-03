@@ -28,6 +28,15 @@ export default async function handler(req, res) {
     } else if (b.action === "estado") {
       if (!ESTADOS.includes(b.estado)) return send(res, 400, { error: "Estado no válido" });
       await sb(`pedidos?id=eq.${enc(clean(b.id, 80))}`, { method: "PATCH", body: { estado: b.estado } });
+    } else if (b.action === "enviado") {
+      const code = clean(b.code, 80), kind = clean(b.kind, 20);
+      if (!/^[a-z]+$/.test(kind)) return send(res, 400, { error: "Mensaje no válido" });
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&select=enviados`);
+      if (!g) return send(res, 404, { error: "Invitado no encontrado" });
+      const enviados = { ...(g.enviados || {}) };
+      if (b.on) enviados[kind] = new Date().toISOString(); else delete enviados[kind];
+      await sb(`invitados?code=eq.${enc(code)}`, { method: "PATCH", body: { enviados } });
+      return send(res, 200, { ok: true });
     } else if (b.action === "liberar") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&estado=eq.confirmado`, { method: "PATCH", body: { estado: "cancelo", cupo: null } });
     } else return send(res, 400, { error: "Acción no válida" });

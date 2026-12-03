@@ -125,7 +125,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;pad
 
 .panel{padding-block:36px 64px}
 .panel h1{font-size:clamp(2.4rem,5vw,3.4rem);font-style:italic}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin-top:26px;padding-block:18px;border-block:1px solid var(--sepia)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:26px;padding-block:18px;border-block:1px solid var(--sepia)}
 .kpis b{display:block;font:500 2.2rem var(--display);color:var(--ink)}
 .kpis span{font-size:.9rem;color:var(--soft)}
 .panel h2{font-size:1.9rem;margin-top:40px}
@@ -230,3 +230,6 @@ footer .tbd{color:#e6d3b0}
 .pase .cod{margin-top:8px;padding-top:10px;border-top:1px solid var(--fog);color:var(--ink)}
 .pase .cod b{font-size:1rem;letter-spacing:.08em}
 .firma{font:italic 1.1rem var(--display);color:var(--sepia)}
+.sent{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:.92rem;color:var(--soft);cursor:pointer;justify-self:start}
+.sent input{width:20px;height:20px;accent-color:#1f7a4d;margin:0}
+.sent.on{background:#e6f2ec;border-color:#1f7a4d;color:#1f7a4d;font-weight:600}
