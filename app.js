@@ -276,12 +276,12 @@ function panel() {
  </form>
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
- ${all.length ? `<div class="tw"><table><thead><tr><th>Invitado</th><th>Estado</th><th>Puesto</th><th>Libro</th><th></th></tr></thead><tbody>
- ${all.map(g => { const [lab, c] = LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<tr><td><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? "<br>" + esc(g.correo) : ""}</div></td>
- <td><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</td>
- <td class="num">${g.cupo || "—"}</td><td>${isEsp(g) ? "Sin compra" : esc(g.libro || "—")}</td>
- <td><div class="acts"><a href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${w ? `<a href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="cp" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar puesto"}</button>` : ""}</div></td></tr>`; }).join("")}
- </tbody></table></div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
+ ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
+  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
+  <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
+  <div class="small">${g.cupo ? "Puesto " + g.cupo + " · " : ""}${isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar puesto"}</button>` : ""}</div>
+ </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
  <ol class="steps">
