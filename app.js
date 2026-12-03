@@ -268,14 +268,16 @@ Con cariño,
 ${F}`;
   if (g.estado === "confirmado" && !g.reconfirmado) return `Hola, ${n} 🕯️
 
-Ya casi llega la noche: el ${E.fecha.toLowerCase()} a las ${E.hora} lanzamos ${libro}, y tu puesto ya te espera.
+_«También somos anónimos para nosotros mismos e hipotéticos para los demás.»_
+
+El ${E.fecha.toLowerCase()} a las ${E.hora} nos encontramos para habitar juntos el universo de ${libro}, y tu puesto ya te espera.
 
 ${donde}
    ${E.direccion}
 🪑 Tu puesto: ${g.cupo}
 ✨ Código de vestimenta sugerido: ${E.vestimenta}
 
-¿Sigues conmigo? Confírmalo con un toque aquí 👇
+Cuéntame que vienes con un toque aquí 👇
 ${link}
 
 Te espero,
