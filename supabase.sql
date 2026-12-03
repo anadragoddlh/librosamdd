@@ -53,7 +53,7 @@ begin
   perform pg_advisory_xact_lock(4242);
   select cupo into n from invitados where code = p_code and estado = 'confirmado' and cupo is not null;
   if n is not null then return n; end if;
-  if (select count(*) from invitados where estado = 'confirmado') >= p_max then return null; end if;
+  if (select count(*) from invitados where estado = 'confirmado' and tipo <> 'especial') >= p_max then return null; end if;
   select s into n from generate_series(1, p_max) s
     where s not in (select cupo from invitados where cupo is not null) order by s limit 1;
   if n is null then return null; end if;

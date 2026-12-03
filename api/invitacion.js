@@ -22,8 +22,8 @@ export default async function handler(req, res) {
         if (!d.acepto) return send(res, 400, { error: "Acepta la política de tratamiento de datos para continuar." });
         if (!validEmail(d.correo) || !clean(d.celular)) return send(res, 400, { error: "Revisa tu correo y tu celular." });
         await patch({ correo: clean(d.correo, 120), celular: clean(d.celular, 30) });
-        const n = await rpc("tomar_puesto", { p_code: code, p_max: CONFIG.evento.cupos });
-        if (!n) return send(res, 409, { error: "Los cupos se llenaron." });
+        // Las invitaciones especiales tienen sus propios lugares: no ocupan los cupos con libro.
+        if (g.estado !== "confirmado") await patch({ estado: "confirmado", confirmado_en: new Date().toISOString(), reconfirmado: false, cupo: null });
         break;
       }
       case "no": if (g.estado !== "confirmado") await patch({ estado: "no-asiste" }); break;

@@ -59,7 +59,7 @@ export async function boldStatus(orderId) {
 
 // --- invitados / cupos ---
 export async function contarConfirmados() {
-  const rows = await sb("invitados?select=code&estado=eq.confirmado");
+  const rows = await sb("invitados?select=code&estado=eq.confirmado&tipo=neq.especial");
   return rows.length;
 }
 export async function vistaInvitado(code) {

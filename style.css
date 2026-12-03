@@ -125,7 +125,7 @@ footer .w{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;pad
 
 .panel{padding-block:36px 64px}
 .panel h1{font-size:clamp(2.4rem,5vw,3.4rem);font-style:italic}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin-top:26px;padding-block:18px;border-block:1px solid var(--sepia)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;margin-top:26px;padding-block:18px;border-block:1px solid var(--sepia)}
 .kpis b{display:block;font:500 2.2rem var(--display);color:var(--ink)}
 .kpis span{font-size:.9rem;color:var(--soft)}
 .panel h2{font-size:1.9rem;margin-top:40px}
