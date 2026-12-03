@@ -9,7 +9,7 @@ const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el eve
 const LABEL = { "sin-respuesta": ["Sin responder", "wait"], "confirmado": ["Confirmado", "ok"], "espera": ["Lista de espera", "list"], "cancelo": ["Canceló", "alert"], "no-asiste": ["No asistirá", "no"] };
 const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, "no-asiste": 4 };
 const isEsp = g => g && g.tipo === "especial";
-const isSim = g => g && g.tipo === "simbolica";
+const isSim = g => g && (g.tipo === "simbolica" || g.libro === "simbolica");
 const isReg = g => isEsp(g) && g.libro === "regalo";
 const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 const KIND = g => g.estado === "sin-respuesta" ? (diaLimite() ? "limite" : "invitacion") : g.estado === "confirmado" ? (g.reconfirmado ? "vispera" : "recordatorio") : g.estado === "espera" ? "cupo" : "entrega";
@@ -403,7 +403,7 @@ function panel() {
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
-  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : isSim(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
+  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) && isSim(g) ? ` <span class="chip list">Simbólica</span>` : isEsp(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de regalo · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
