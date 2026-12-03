@@ -222,7 +222,7 @@ function tarjeta(g, l) {
    <p>Como invitado, puedes apartarlo y recogerlo en Barranquilla sin pagar envío.</p>
    <div class="row2"><div class="f"><label for="x-e">Correo</label><input id="x-e" name="correo" type="email" autocomplete="email" value="${esc(g.correo)}"></div>
    <div class="f"><label for="x-t">Celular</label><input id="x-t" name="celular" inputmode="tel" autocomplete="tel" value="${esc(g.celular)}"></div></div>
-   <div class="f"><span style="font-weight:500;font-size:.9rem">Tu libro</span>${opt("extra", "preventa", esc(P.preventa.nombre), cop(P.preventa.precio), true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>
+   <div class="f"><span style="font-weight:500;font-size:.9rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>
    <div class="f"><span style="font-weight:500;font-size:.9rem">Entrega</span>${opt("entrega", "recoger", "Recoger en Barranquilla", "Sin envío", true)}${opt("entrega", "domicilio", "Envío a domicilio", "Según tu ciudad")}</div>
    ${CHK}<p class="err" id="x-err" hidden></p>
    <button class="btn">Apartar mi libro</button>
@@ -239,7 +239,7 @@ function tarjeta(g, l) {
   return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
    <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
    <div class="f"><label for="r-t">Celular</label><input id="r-t" name="celular" inputmode="tel" required autocomplete="tel" value="${esc(g.celular)}"></div></div>
-   ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", esc(P.preventa.nombre), cop(P.preventa.precio), true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
+   ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
    ${CHK}<p class="err" id="r-err" hidden></p>
    <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>

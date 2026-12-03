@@ -233,3 +233,5 @@ footer .tbd{color:#e6d3b0}
 .sent{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:.92rem;color:var(--soft);cursor:pointer;justify-self:start}
 .sent input{width:20px;height:20px;accent-color:#1f7a4d;margin:0}
 .sent.on{background:#e6f2ec;border-color:#1f7a4d;color:#1f7a4d;font-weight:600}
+.opt s{font-weight:400;color:var(--soft);margin-right:4px}
+.opt .lanz{display:block;font-size:.8rem;color:#1f7a4d;font-weight:600;letter-spacing:.02em;margin-top:2px}
