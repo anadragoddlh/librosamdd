@@ -18,11 +18,13 @@ export default async function handler(req, res) {
 
     switch (b.action) {
       case "confirmar": {
-        if (g.tipo !== "especial") return send(res, 400, { error: "Para confirmar debes apartar tu libro." });
+        if (g.tipo !== "especial" && g.tipo !== "libre") return send(res, 400, { error: "Para confirmar debes apartar tu libro." });
         if (!d.acepto) return send(res, 400, { error: "Acepta la política de tratamiento de datos para continuar." });
         if (!validEmail(d.correo) || !clean(d.celular)) return send(res, 400, { error: "Revisa tu correo y tu celular." });
         await patch({ correo: clean(d.correo, 120), celular: clean(d.celular, 30) });
-        // Las invitaciones especiales tienen sus propios lugares: no ocupan los cupos con libro.
+        // "libre": confirma sin compra pero ocupa uno de los cupos de venta.
+        if (g.tipo === "libre") { const n = await rpc("tomar_puesto", { p_code: code, p_max: CONFIG.evento.cupos }); if (!n) return send(res, 409, { error: "Los cupos se llenaron." }); break; }
+        // Las invitaciones especiales (cortesía) tienen sus propios lugares.
         if (g.estado !== "confirmado") await patch({ estado: "confirmado", confirmado_en: new Date().toISOString(), reconfirmado: false, cupo: null });
         break;
       }

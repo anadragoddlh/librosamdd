@@ -8,10 +8,11 @@ const dias = Math.max(0, Math.ceil((new Date(E.fechaISO) - Date.now()) / 864e5))
 const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
 const LABEL = { "sin-respuesta": ["Sin responder", "wait"], "confirmado": ["Confirmado", "ok"], "espera": ["Lista de espera", "list"], "cancelo": ["Canceló", "alert"], "no-asiste": ["No asistirá", "no"] };
 const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, "no-asiste": 4 };
-const isEsp = g => g && g.tipo === "especial";
+const isEsp = g => g && (g.tipo === "especial" || g.tipo === "libre");
+const esCort = g => g && g.tipo === "especial";
 const isSim = g => g && (g.tipo === "simbolica" || g.libro === "simbolica");
 const isReg = g => isEsp(g) && g.libro === "regalo";
-const isApa = g => isEsp(g) && g.libro === "apartar";
+const isApa = g => g && g.tipo === "libre" && (!g.libro || g.libro === "apartar");
 const libroPagado = g => isEsp(g) && g.libro && !["regalo", "simbolica", "apartar"].includes(g.libro);
 const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 const KIND = g => g.estado === "sin-respuesta" ? (diaLimite() ? "limite" : "invitacion") : g.estado === "confirmado" ? (g.reconfirmado ? "vispera" : "recordatorio") : g.estado === "espera" ? "cupo" : "entrega";
@@ -188,7 +189,7 @@ function gcal() {
 function invitacion() {
   const g = S.guest, info = S.info;
   if (!g) return `<div class="invite light"><div class="w"><div class="card"><span class="eyebrow">Invitación</span><h1>${S.info === false ? "No encontramos esta invitación" : "Cargando…"}</h1>${S.info === false ? `<p style="margin-top:16px">Revisa el enlace que te llegó.</p>` : ""}</div></div></div>`;
-  const l = isEsp(g) ? 1 : info.libres, oc = E.cupos - info.libres;
+  const l = esCort(g) ? 1 : info.libres, oc = E.cupos - info.libres;
   const seats = Array.from({ length: E.cupos }, (_, i) => `<div class="seat ${i < oc ? "t" : ""}"></div>`).join("");
   return `<div class="invite light"><div class="w">
   <div class="card"><img class="orn" src="/img/limon.png" alt="">
@@ -198,7 +199,7 @@ function invitacion() {
    <div class="when"><b>${E.fecha}, ${E.hora}</b><span>${esc(E.lugar)}</span><span class="small">${esc(E.direccion)}</span><span>Válida para 1 persona</span></div>
    <div class="dress"><span class="eyebrow">Código de vestimenta sugerido</span><div class="sw"><i style="background:linear-gradient(135deg,#e9ecef,#a9b0b6 55%,#eef0f2)"></i><i style="background:#efe6d2"></i><i style="background:#1f1d1b"></i></div><span>Plateado, crema y negro</span></div>
    <p class="rsvpby">Confirma antes del ${E.limite}</p>
-   ${isEsp(g) ? "" : `<div class="seats" role="img" aria-label="${oc} de ${E.cupos} cupos confirmados">${seats}</div>
+   ${esCort(g) ? "" : `<div class="seats" role="img" aria-label="${oc} de ${E.cupos} cupos confirmados">${seats}</div>
    <p class="left num">${l === 0 ? `Los ${E.cupos} cupos están confirmados` : l === 1 ? "Queda 1 cupo" : `Quedan ${l} de ${E.cupos} cupos`}</p>`}
   </div>
   ${tarjeta(g, l)}
@@ -254,7 +255,7 @@ function tarjeta(g, l) {
    ${CHK}<p class="err" id="r-err" hidden></p>
    <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
-   <p class="note">Al confirmar te comprometes a asistir${isEsp(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
+   <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
 }
 function msg(g) {
   const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
@@ -388,8 +389,8 @@ function panel() {
   const ventas = ok.reduce((a, o) => a + o.total, 0);
   const pend = ok.filter(o => o.estado === "Por despachar").length;
   const all = [...invitados].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9) || (a.cupo || 0) - (b.cupo || 0) || String(a.espera_desde || a.creado).localeCompare(String(b.espera_desde || b.creado)));
-  const conf = invitados.filter(x => x.estado === "confirmado" && !isEsp(x)).length;
-  const confEsp = invitados.filter(x => x.estado === "confirmado" && isEsp(x)).length, totEsp = invitados.filter(isEsp).length;
+  const conf = invitados.filter(x => x.estado === "confirmado" && !esCort(x)).length;
+  const confEsp = invitados.filter(x => x.estado === "confirmado" && esCort(x)).length, totEsp = invitados.filter(esCort).length;
   const sinr = all.filter(x => x.estado === "sin-respuesta").length;
   const porEnviar = all.filter(x => msg(x) && !enviado(x)).length;
   const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
@@ -408,7 +409,7 @@ function panel() {
  <form class="addrow" id="nuevo" novalidate>
   <div class="f"><label for="n-n">Nombre del invitado</label><input id="n-n" name="nombre" autocomplete="off"></div>
   <div class="f"><label for="n-t">Celular</label><input id="n-t" name="celular" inputmode="tel" autocomplete="off"></div>
-  <div class="f"><label for="n-k">Tipo</label><select id="n-k" name="tipo"><option value="compra">Con compra del libro</option><option value="especial">Especial, sin compra</option><option value="simbolica">Simbólica, con libro</option></select></div>
+  <div class="f"><label for="n-k">Tipo</label><select id="n-k" name="tipo"><option value="compra">Con compra del libro</option><option value="especial">Especial, sin compra</option><option value="simbolica">Simbólica, con libro</option><option value="libre">Sin compra, ocupa cupo de venta</option></select></div>
   <button class="btn">Crear invitación</button>
  </form>
  <p class="err" id="n-err" hidden></p>
