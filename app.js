@@ -13,7 +13,8 @@ const esCort = g => g && g.tipo === "especial";
 const isSim = g => g && (g.tipo === "simbolica" || g.libro === "simbolica");
 const isReg = g => isEsp(g) && g.libro === "regalo";
 const isApa = g => g && g.tipo === "libre" && (!g.libro || g.libro === "apartar");
-const libroPagado = g => isEsp(g) && g.libro && !["regalo", "simbolica", "apartar"].includes(g.libro);
+const SIN_LIBRO = ["regalo", "simbolica", "apartar", "sinoferta"];
+const libroPagado = g => isEsp(g) && g.libro && !SIN_LIBRO.includes(g.libro);
 const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 const KIND = g => g.estado === "sin-respuesta" ? (diaLimite() ? "limite" : "invitacion") : g.estado === "confirmado" ? (g.reconfirmado ? "vispera" : "recordatorio") : g.estado === "espera" ? "cupo" : "entrega";
 const KLAB = { invitacion: "Invitación enviada", limite: "Recordatorio del 8 enviado", recordatorio: "Recordatorio enviado", vispera: "Mensaje enviado", cupo: "Aviso de cupo enviado", entrega: "Mensaje enviado" };
@@ -391,6 +392,9 @@ function panel() {
   const all = [...invitados].sort((a, b) => (ORDEN[a.estado] ?? 9) - (ORDEN[b.estado] ?? 9) || (a.cupo || 0) - (b.cupo || 0) || String(a.espera_desde || a.creado).localeCompare(String(b.espera_desde || b.creado)));
   const conf = invitados.filter(x => x.estado === "confirmado" && !esCort(x)).length;
   const confEsp = invitados.filter(x => x.estado === "confirmado" && esCort(x)).length, totEsp = invitados.filter(esCort).length;
+  const confVenta = invitados.filter(x => x.estado === "confirmado" && (x.tipo === "compra" || x.tipo === "simbolica")).length;
+  const confLibre = invitados.filter(x => x.estado === "confirmado" && x.tipo === "libre").length;
+  const noVan = invitados.filter(x => x.estado === "no-asiste" || x.estado === "cancelo").length;
   const sinr = all.filter(x => x.estado === "sin-respuesta").length;
   const porEnviar = all.filter(x => msg(x) && !enviado(x)).length;
   const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
@@ -399,8 +403,11 @@ function panel() {
  <div class="kpis num">
   <div><b>${cop(ventas)}</b><span>Ventas</span></div>
   <div><b>${pend}</b><span>Por despachar</span></div>
-  <div><b>${conf}/${E.cupos}</b><span>Cupos con libro confirmados</span></div>
-  <div><b>${confEsp}/${totEsp}</b><span>Especiales confirmados</span></div>
+  <div><b>${conf}/${E.cupos}</b><span>Cupos de venta ocupados</span></div>
+  <div><b>${confVenta}</b><span>Confirmados con compra</span></div>
+  <div><b>${confLibre}</b><span>Confirmados sin compra</span></div>
+  <div><b>${confEsp}/${totEsp}</b><span>Confirmados de cortesía</span></div>
+  <div><b>${noVan}</b><span>No asistirán</span></div>
   <div><b>${sinr}</b><span>Invitados sin responder</span></div>
   <div><b>${porEnviar}</b><span>Mensajes por enviar</span></div>
  </div>
@@ -417,7 +424,7 @@ function panel() {
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) && isSim(g) ? ` <span class="chip list">Simbólica</span>` : isEsp(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
-  <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}

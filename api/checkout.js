@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       const k = b.k === "combo" ? "combo" : "preventa";
       const [g] = await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&select=*`);
       if (!g) return send(res, 404, { error: "No encontramos esta invitación." });
-      if (b.tipo === "apartar" && !(g.tipo === "libre" && g.estado === "confirmado")) return send(res, 400, { error: "Esta invitación no puede apartar libro." });
+      if (b.tipo === "apartar" && !(g.tipo === "libre" && g.estado === "confirmado" && g.libro !== "sinoferta")) return send(res, 400, { error: "Esta invitación no puede apartar libro." });
       if (b.tipo === "evento") {
         if (g.tipo === "especial" || g.tipo === "libre") return send(res, 400, { error: "Tu invitación no requiere compra." });
         if (g.estado === "confirmado") return send(res, 400, { error: "Tu asistencia ya está confirmada." });
