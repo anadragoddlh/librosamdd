@@ -11,6 +11,8 @@ const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, 
 const isEsp = g => g && g.tipo === "especial";
 const isSim = g => g && (g.tipo === "simbolica" || g.libro === "simbolica");
 const isReg = g => isEsp(g) && g.libro === "regalo";
+const isApa = g => isEsp(g) && g.libro === "apartar";
+const libroPagado = g => isEsp(g) && g.libro && !["regalo", "simbolica", "apartar"].includes(g.libro);
 const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 const KIND = g => g.estado === "sin-respuesta" ? (diaLimite() ? "limite" : "invitacion") : g.estado === "confirmado" ? (g.reconfirmado ? "vispera" : "recordatorio") : g.estado === "espera" ? "cupo" : "entrega";
 const KLAB = { invitacion: "Invitación enviada", limite: "Recordatorio del 8 enviado", recordatorio: "Recordatorio enviado", vispera: "Mensaje enviado", cupo: "Aviso de cupo enviado", entrega: "Mensaje enviado" };
@@ -205,9 +207,18 @@ function invitacion() {
 const opt = (name, v, t, p, c) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${c ? "checked" : ""}><span>${t}<b class="num">${p}</b></span></label>`;
 function tarjeta(g, l) {
   const n = esc(first(g));
+  if (g.estado === "confirmado" && isApa(g) && S.flow === "apartar") return `<form class="form" id="apartar" novalidate><span class="eyebrow">Tu libro para esa noche</span><h2>Aparta tu ejemplar</h2>
+   <p>Lo pagas ahora y te lo entrego la noche del lanzamiento.</p>
+   <div class="row2"><div class="f"><label for="y-e">Correo</label><input id="y-e" name="correo" type="email" autocomplete="email" value="${esc(g.correo)}"></div>
+   <div class="f"><label for="y-t">Celular</label><input id="y-t" name="celular" inputmode="tel" autocomplete="tel" value="${esc(g.celular)}"></div></div>
+   <div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>
+   ${CHK}<p class="err" id="y-err" hidden></p>
+   <button class="btn">Pagar y apartar mi libro</button>
+   <button type="button" class="btn alt" data-rsvp="volver">Volver</button></form>`;
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
-   <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
+   <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${libroPagado(g) ? `<span class="cod">Tu ejemplar de ${esc(g.libro)} te espera esa noche</span>` : isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
+   ${isApa(g) ? `<button class="btn alt" data-rsvp="apartar">Quiero apartar mi libro para el día del evento</button>` : ""}
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
@@ -405,7 +416,7 @@ function panel() {
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) && isSim(g) ? ` <span class="chip list">Simbólica</span>` : isEsp(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
-  <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
@@ -439,10 +450,10 @@ function gracias() {
   const back = g.invitado ? `/i/${encodeURIComponent(g.invitado)}` : "/";
   let h;
   if (g.pago === "aprobado") h = `<span class="eyebrow">Pago recibido</span><h1>Gracias, ${esc((g.nombre || "").split(" ")[0])}</h1>
-    <p class="exp">${g.tipo === "evento" ? (g.cupo ? `Gracias por acompañarme en este momento tan significativo para mí. Tu asistencia al lanzamiento quedó confirmada y tu ejemplar te espera esa noche.` : "Recibimos tu pago. Te escribiremos para confirmar tu lugar.") : g.tipo === "recoger" ? "Tu ejemplar quedó apartado. Te escribimos para coordinar la entrega en Barranquilla." : `Tu pedido ${esc(g.id)} quedó registrado por ${cop(g.total)}. Te escribiremos cuando salga tu envío.`}</p>`;
+    <p class="exp">${g.tipo === "evento" ? (g.cupo ? `Gracias por acompañarme en este momento tan significativo para mí. Tu asistencia al lanzamiento quedó confirmada y tu ejemplar te espera esa noche.` : "Recibimos tu pago. Te escribiremos para confirmar tu lugar.") : g.tipo === "apartar" ? "Tu ejemplar quedó apartado y te espera la noche del lanzamiento." : g.tipo === "recoger" ? "Tu ejemplar quedó apartado. Te escribimos para coordinar la entrega en Barranquilla." : `Tu pedido ${esc(g.id)} quedó registrado por ${cop(g.total)}. Te escribiremos cuando salga tu envío.`}</p>`;
   else if (g.pago === "pendiente") h = `<span class="eyebrow">Pago en proceso</span><h1>Tu pago se está procesando</h1><p class="exp">Algunos pagos por PSE tardan unos minutos. Esta página se actualiza sola.</p>`;
   else h = `<span class="eyebrow">Pago no completado</span><h1>No se pudo completar el pago</h1><p class="exp">No se hizo ningún cobro. Puedes intentarlo de nuevo con otro medio de pago.</p>`;
-  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">${h}<a class="btn" style="margin-top:18px" href="${back}">${g.invitado ? (g.tipo === "evento" && g.cupo ? "Ver mi pase de entrada" : "Volver a mi invitación") : "Volver a la tienda"}</a></div></div></div>`;
+  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">${h}<a class="btn" style="margin-top:18px" href="${back}">${g.invitado ? ((g.tipo === "evento" && g.cupo) || g.tipo === "apartar" ? "Ver mi pase de entrada" : "Volver a mi invitación") : "Volver a la tienda"}</a></div></div></div>`;
 }
 async function cargarGracias(intento = 0) {
   const id = new URLSearchParams(location.search).get("bold-order-id");
@@ -517,7 +528,7 @@ function sheet() {
 // ---------- render ----------
 function render() {
   const r = route();
-  const keep = {}; ["rsvp", "nuevo", "nolibro", "aviso"].forEach(id => { if ($("#" + id)) keep[id] = new FormData($("#" + id)); });
+  const keep = {}; ["rsvp", "nuevo", "nolibro", "aviso", "apartar"].forEach(id => { if ($("#" + id)) keep[id] = new FormData($("#" + id)); });
   $("#app").innerHTML = r === "panel" ? panel() : r === "inv" ? invitacion() : r === "gracias" ? gracias() : tienda();
   for (const id in keep) { const f = $("#" + id); if (!f) continue; for (const [k, v] of keep[id]) { const el = f.elements[k]; if (!el) continue; if (el.type === "checkbox") el.checked = true; else if (el.length && el[0] && el[0].type === "radio") [...el].forEach(x => x.checked = x.value === v); else el.value = v; } }
 }
@@ -558,6 +569,11 @@ document.addEventListener("submit", async e => {
     if (isEsp(S.guest)) { if (await accionInv("confirmar", data, btn)) $(".form.done")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     await pagar({ tipo: "evento", code: code(), k: data.extra, datos: data }, btn);
   }
+  if (f.id === "apartar") {
+    const m = valid(data, ["correo", "celular"]); if (m) return showErr("#y-err", m);
+    await pagar({ tipo: "apartar", code: code(), k: data.extra === "combo" ? "combo" : "preventa", datos: data }, btn);
+    return;
+  }
   if (f.id === "nolibro") {
     const m = valid(data, ["correo", "celular"]); if (m) return showErr("#x-err", m);
     const k = data.extra === "combo" ? "combo" : "preventa";
@@ -597,6 +613,7 @@ document.addEventListener("click", async e => {
   else if (t.dataset.rsvp) {
     const a = t.dataset.rsvp;
     if (a === "si") { S.flow = "si"; render(); }
+    else if (a === "apartar") { S.flow = "apartar"; render(); $("#apartar")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (a === "volver") { S.flow = null; render(); }
     else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
     else await accionInv(a, null, t);

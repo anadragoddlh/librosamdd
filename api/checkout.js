@@ -25,18 +25,19 @@ export default async function handler(req, res) {
       Object.assign(pedido, { tipo: "tienda", estado: "Por despachar", nombre: clean(d.nombre, 120), ciudad: CONFIG.envios[zona].label + " · " + clean(d.ciudad, 120),
         direccion: clean(d.direccion, 200), items, envio, total: sub + envio,
         regalo: d.regalo ? { para: clean(d.para, 120), tarjeta: clean(d.tarjeta, 300) } : null });
-    } else if (b.tipo === "evento" || b.tipo === "recoger") {
+    } else if (b.tipo === "evento" || b.tipo === "recoger" || b.tipo === "apartar") {
       const k = b.k === "combo" ? "combo" : "preventa";
       const [g] = await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&select=*`);
       if (!g) return send(res, 404, { error: "No encontramos esta invitación." });
+      if (b.tipo === "apartar" && !(g.tipo === "especial" && g.libro === "apartar" && g.estado === "confirmado")) return send(res, 400, { error: "Esta invitación no puede apartar libro." });
       if (b.tipo === "evento") {
         if (g.tipo === "especial") return send(res, 400, { error: "Tu invitación no requiere compra." });
         if (g.estado === "confirmado") return send(res, 400, { error: "Tu asistencia ya está confirmada." });
         if ((await contarConfirmados()) >= CONFIG.evento.cupos) return send(res, 409, { error: "Los cupos se llenaron." });
       }
       Object.assign(pedido, { tipo: b.tipo, invitado: g.code, nombre: g.nombre, items: [{ id: k, q: 1 }], envio: 0, total: P[k].precio,
-        estado: b.tipo === "evento" ? "Recoge en el evento" : "Por recoger",
-        ciudad: b.tipo === "evento" ? "Lanzamiento" : "Invitado que no asiste", direccion: b.tipo === "evento" ? "Recoge en el evento" : "Recoge en Barranquilla" });
+        estado: b.tipo === "recoger" ? "Por recoger" : "Recoge en el evento",
+        ciudad: b.tipo === "recoger" ? "Invitado que no asiste" : "Lanzamiento", direccion: b.tipo === "recoger" ? "Recoge en Barranquilla" : "Recoge en el evento" });
     } else return send(res, 400, { error: "Pedido no válido." });
 
     await sb("pedidos", { method: "POST", body: pedido, prefer: "return=minimal" });

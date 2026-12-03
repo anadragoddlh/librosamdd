@@ -87,6 +87,9 @@ export async function finalizar(id, tx) {
     if (n) { upd.cupo = n; upd.nota = "Puesto " + n; }
     else upd.nota = "Pagó pero ya no había cupos: contactar";
   }
+  if (p.tipo === "apartar" && p.invitado) {
+    await sb(`invitados?code=eq.${enc(p.invitado)}`, { method: "PATCH", body: { correo: p.correo, celular: p.celular, libro } });
+  }
   if (p.tipo === "recoger" && p.invitado) {
     await sb(`invitados?code=eq.${enc(p.invitado)}`, { method: "PATCH", body: { correo: p.correo, celular: p.celular, libro, estado: "no-asiste" } });
   }
