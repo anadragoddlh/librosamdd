@@ -220,3 +220,5 @@ footer .tbd{color:#e6d3b0}
 .gbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .gbtns .btn{padding:9px 16px;font-size:.92rem}
 .btn.wa{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
+
+.thanks{font:italic 1.25rem/1.45 var(--display);color:var(--sepia)}
