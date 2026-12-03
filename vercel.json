@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/i/:code", "destination": "/index.html" },
+    { "source": "/i/:code", "destination": "/invitacion.html" },
     { "source": "/panel", "destination": "/index.html" },
     { "source": "/gracias", "destination": "/index.html" }
   ],
