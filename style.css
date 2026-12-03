@@ -222,3 +222,11 @@ footer .tbd{color:#e6d3b0}
 .btn.wa{background:#1f7a4d;border-color:#1f7a4d;color:#fff}
 
 .thanks{font:italic 1.25rem/1.45 var(--display);color:var(--sepia)}
+
+.pase{display:grid;justify-items:center;text-align:center;gap:14px;padding:22px 18px;border:1px dashed var(--sepia);border-radius:8px;background:#fff}
+.pase svg{width:150px;height:150px;display:block}
+.pase>div{display:grid;gap:2px;font-size:.95rem;color:var(--soft)}
+.pase b{color:var(--ink);font-weight:600;font-size:1.05rem}
+.pase .cod{margin-top:8px;padding-top:10px;border-top:1px solid var(--fog);color:var(--ink)}
+.pase .cod b{font-size:1rem;letter-spacing:.08em}
+.firma{font:italic 1.1rem var(--display);color:var(--sepia)}

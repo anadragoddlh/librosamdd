@@ -11,6 +11,7 @@ const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, 
 const isEsp = g => g && g.tipo === "especial";
 const isSim = g => g && g.tipo === "simbolica";
 const isReg = g => isEsp(g) && g.libro === "regalo";
+const qrSvg = t => { try { const q = window.qrcode(0, "M"); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 const codLibro = g => String(g.code || "").split("-").pop().toUpperCase();
 const hoyBog = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 const diaLimite = () => hoyBog() === E.limiteISO.slice(0, 10);
@@ -201,11 +202,11 @@ function invitacion() {
 const opt = (name, v, t, p, c) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${c ? "checked" : ""}><span>${t}<b class="num">${p}</b></span></label>`;
 function tarjeta(g, l) {
   const n = esc(first(g));
-  if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Gracias por acompañarme${n ? ", " + n : ""}</h2>
-   <p class="thanks">Gracias por estar en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
-   <p>Te espero el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${esc(E.lugar)}.${isReg(g) ? ` Tu ejemplar de ${esc(P.preventa.nombre)} te espera esa noche: lo reclamas en el evento con el código <b>${codLibro(g)}</b>.` : isEsp(g) ? "" : ` Tu ejemplar de ${esc(g.libro)} te espera esa noche.`}</p>
-   <p class="small" style="margin-top:-4px">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
-   <p class="note">El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
+  if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
+   <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
+   <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${isReg(g) ? `<span class="cod">Tu libro te espera. Código <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
+   <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
+   <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
    ${g.reconfirmado ? `<p class="hint">Reconfirmaste tu asistencia. ¡Nos vemos!</p>` : Date.now() < new Date(E.fechaISO).getTime() - 3 * 864e5 ? ""
       : `<div class="gate"><p><b>¿Nos vemos en el lanzamiento?</b></p>
@@ -319,7 +320,8 @@ ${donde}
    ${E.direccion}
 ✨ Código de vestimenta sugerido: ${E.vestimenta}
 ${isReg(g) ? `📖 Tu libro te espera. Reclámalo con el código *${codLibro(g)}*
-` : ""}
+` : ""}🎟️ Tu pase de entrada con código QR está en tu invitación.
+
 Cuéntame que vienes con un toque aquí 👇
 ${link}
 
@@ -330,6 +332,8 @@ ${F}`;
 Todo está listo para encontrarnos el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${E.lugar} (${E.direccion}).
 
 ✨ Código de vestimenta sugerido: ${E.vestimenta}
+
+🎟️ Tu pase de entrada está en tu invitación: ${link}
 
 Gracias por acompañarme en este momento tan significativo para mí. Nos vemos muy pronto.
 
@@ -432,7 +436,7 @@ function gracias() {
     <p class="exp">${g.tipo === "evento" ? (g.cupo ? `Gracias por acompañarme en este momento tan significativo para mí. Tu asistencia al lanzamiento quedó confirmada y tu ejemplar te espera esa noche.` : "Recibimos tu pago. Te escribiremos para confirmar tu lugar.") : g.tipo === "recoger" ? "Tu ejemplar quedó apartado. Te escribimos para coordinar la entrega en Barranquilla." : `Tu pedido ${esc(g.id)} quedó registrado por ${cop(g.total)}. Te escribiremos cuando salga tu envío.`}</p>`;
   else if (g.pago === "pendiente") h = `<span class="eyebrow">Pago en proceso</span><h1>Tu pago se está procesando</h1><p class="exp">Algunos pagos por PSE tardan unos minutos. Esta página se actualiza sola.</p>`;
   else h = `<span class="eyebrow">Pago no completado</span><h1>No se pudo completar el pago</h1><p class="exp">No se hizo ningún cobro. Puedes intentarlo de nuevo con otro medio de pago.</p>`;
-  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">${h}<a class="btn" style="margin-top:18px" href="${back}">${g.invitado ? "Volver a mi invitación" : "Volver a la tienda"}</a></div></div></div>`;
+  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">${h}<a class="btn" style="margin-top:18px" href="${back}">${g.invitado ? (g.tipo === "evento" && g.cupo ? "Ver mi pase de entrada" : "Volver a mi invitación") : "Volver a la tienda"}</a></div></div></div>`;
 }
 async function cargarGracias(intento = 0) {
   const id = new URLSearchParams(location.search).get("bold-order-id");
@@ -545,7 +549,7 @@ document.addEventListener("submit", async e => {
   }
   if (f.id === "rsvp") {
     const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
-    if (isEsp(S.guest)) { if (await accionInv("confirmar", data, btn)) toast("Asistencia confirmada. ¡Gracias!"); return; }
+    if (isEsp(S.guest)) { if (await accionInv("confirmar", data, btn)) $(".form.done")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     await pagar({ tipo: "evento", code: code(), k: data.extra, datos: data }, btn);
   }
   if (f.id === "nolibro") {
