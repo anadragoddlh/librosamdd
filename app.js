@@ -10,6 +10,8 @@ const LABEL = { "sin-respuesta": ["Sin responder", "wait"], "confirmado": ["Conf
 const ORDEN = { "confirmado": 0, "sin-respuesta": 1, "espera": 2, "cancelo": 3, "no-asiste": 4 };
 const isEsp = g => g && g.tipo === "especial";
 const isSim = g => g && g.tipo === "simbolica";
+const isReg = g => isEsp(g) && g.libro === "regalo";
+const codLibro = g => String(g.code || "").split("-").pop().toUpperCase();
 const hoyBog = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 const diaLimite = () => hoyBog() === E.limiteISO.slice(0, 10);
 const pasoLimite = () => hoyBog() > E.limiteISO.slice(0, 10);
@@ -201,7 +203,7 @@ function tarjeta(g, l) {
   const n = esc(first(g));
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Gracias por acompañarme${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por estar en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
-   <p>Te espero el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${esc(E.lugar)}.${isEsp(g) ? "" : ` Tu ejemplar de ${esc(g.libro)} te espera esa noche.`}</p>
+   <p>Te espero el ${E.fecha.toLowerCase()} a las ${E.hora} en la ${esc(E.lugar)}.${isReg(g) ? ` Tu ejemplar de ${esc(P.preventa.nombre)} te espera esa noche: lo reclamas en el evento con el código <b>${codLibro(g)}</b>.` : isEsp(g) ? "" : ` Tu ejemplar de ${esc(g.libro)} te espera esa noche.`}</p>
    <p class="small" style="margin-top:-4px">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    <p class="note">El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
@@ -277,6 +279,22 @@ ${link}
 
 Con cariño,
 ${F}`;
+  if (g.estado === "sin-respuesta" && isReg(g)) return `Hola, ${n} ✨
+
+Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
+
+Será una experiencia para habitar el universo del libro, conocer de cerca cómo nació y celebrar juntos que hoy existe.
+
+${cuando}
+${donde}
+
+Tengo un ejemplar del libro esperándote 📖 Lo reclamas esa noche en el evento con este código: *${codLibro(g)}*
+
+Me encantaría verte ahí. Confirma antes del ${E.limite} en tu invitación personal 👇
+${link}
+
+Con cariño,
+${F}`;
   if (g.estado === "sin-respuesta") return `Hola, ${n} ✨
 
 Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
@@ -300,7 +318,8 @@ El ${E.fecha.toLowerCase()} a las ${E.hora} nos encontramos para habitar juntos 
 ${donde}
    ${E.direccion}
 ✨ Código de vestimenta sugerido: ${E.vestimenta}
-
+${isReg(g) ? `📖 Tu libro te espera. Reclámalo con el código *${codLibro(g)}*
+` : ""}
 Cuéntame que vienes con un toque aquí 👇
 ${link}
 
@@ -332,7 +351,7 @@ ${F}`;
 Tu ejemplar ya está separado para ti 📖 ¿Cuándo te queda bien recogerlo?
 
 ${F}`;
-  if (g.estado === "no-asiste" && g.libro) return `Hola, ${n} 📖
+  if (g.estado === "no-asiste" && g.libro && !isEsp(g)) return `Hola, ${n} 📖
 
 Tu ejemplar de *${g.libro}* ya está listo y te espera. ¿Cuándo te queda bien recogerlo?
 
@@ -377,7 +396,7 @@ function panel() {
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) ? ` <span class="chip list">Especial</span>` : isSim(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
-  <div class="small">${isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
+  <div class="small">${isReg(g) ? `Libro de regalo · código ${codLibro(g)}` : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
