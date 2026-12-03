@@ -228,7 +228,7 @@ function tarjeta(g, l) {
    <button class="btn" data-rsvp="espera">Anotarme en la lista de espera</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   }
   if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
-   <p>${isEsp(g) ? "Eres parte de nuestras invitaciones especiales: no tienes que comprar nada. Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
+   <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
    <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
    <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
@@ -242,20 +242,6 @@ function tarjeta(g, l) {
 function msg(g) {
   const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
-  if (g.estado === "sin-respuesta" && isEsp(g)) return `Hola, ${n} ✨
-
-Eres una de las personas que quiero tener cerca, de manera especial, en el lanzamiento de mi nuevo poemario, ${libro}.
-
-Será una noche para habitar el universo del libro: sus palabras, su música y sus pinturas, y celebrar juntos que hoy existe.
-
-${cuando}
-${donde}
-
-Tu invitación es un regalo: no tienes que comprar nada, solo confirmar tu asistencia antes del ${E.limite} aquí 👇
-${link}
-
-Con cariño,
-${F}`;
   if (g.estado === "sin-respuesta" && diaLimite()) return isSim(g) ? `Hola, ${n} ✨
 
 Sigo soñando con que exista la posibilidad de que me acompañes en el lanzamiento de ${libro}. Te aprecio mucho y me encantaría que estuvieras presente.
@@ -286,7 +272,7 @@ Te envío esta invitación soñando con que exista la posibilidad de que estés.
 ${cuando}
 ${donde}
 
-Si puedes acompañarme, tu lugar se aparta con tu ejemplar del libro, que te entrego esa noche. Confirma antes del ${E.limite} aquí 👇
+Confirma antes del ${E.limite} en tu invitación personal 👇
 ${link}
 
 Con cariño,
@@ -300,9 +286,7 @@ Será una experiencia para habitar el universo del libro, conocer de cerca cómo
 ${cuando}
 ${donde}
 
-Son solo ${E.cupos} cupos y tu lugar se aparta con tu ejemplar del libro, que te entrego esa noche. Me encantaría verte ahí.
-
-Confirma antes del ${E.limite} en tu invitación personal 👇
+Me encantaría verte ahí. Confirma antes del ${E.limite} en tu invitación personal 👇
 ${link}
 
 Con cariño,
