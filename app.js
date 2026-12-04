@@ -127,6 +127,12 @@ function tienda() {
    <button class="btn" data-add="combo">Agregar los dos</button>
  </div></div>
 
+ ${CONFIG.playlist ? `<section class="band sonido" id="sonido"><div class="w split">
+   <div><span class="eyebrow">Playlist</span><h2>¿Cómo sonaría?</h2>
+   <p class="copy">Siempre he escrito como si fueran canciones. Desde mi primer libro, con la misma energía, con las mismas ganas de que una línea se te quede pegada. Así que cuando terminé este, mi segundo libro, me pregunté: ¿cómo sonaría?</p>
+   <p class="copy">Estos son sus parientes. Unos los escuché en paralelo mientras lo escribía, y otros les encontré su familiaridad ahora, ya con el libro terminado. Se encuentran con él en lugares muy humanos: en lo que sienten, en lo que dicen y en lo que dejan sin decir.</p></div>
+   <iframe class="spot" title="Playlist De: Anónimo, Para: Hipotético en Spotify" src="https://open.spotify.com/embed/playlist/${CONFIG.playlist}?utm_source=generator&theme=0" height="452" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+ </div></section>` : ""}
  <section class="band" id="envios"><div class="w">
    <h2 style="font-size:clamp(2rem,4.5vw,3.1rem)">Envíos</h2>
    <div class="rates">
@@ -223,6 +229,7 @@ function tarjeta(g, l) {
    ${isApa(g) ? `<button class="btn alt" data-rsvp="apartar">Quiero apartar mi libro para el día del evento</button>` : ""}
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
+   ${CONFIG.playlist ? `<div class="spotbox"><span class="eyebrow">Mientras llega la noche</span><p>Así suena el libro. Esta es la música que acompañará el lanzamiento.</p><iframe class="spot" title="Playlist del lanzamiento en Spotify" src="https://open.spotify.com/embed/playlist/${CONFIG.playlist}?utm_source=generator&theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>` : ""}
    <a class="btn alt" href="${gcal()}" target="_blank" rel="noopener">Agregar a mi calendario</a>
    ${g.reconfirmado ? `<p class="hint">Reconfirmaste tu asistencia. ¡Nos vemos!</p>` : Date.now() < new Date(E.fechaISO).getTime() - 3 * 864e5 ? ""
       : `<div class="gate"><p><b>¿Nos vemos en el lanzamiento?</b></p>

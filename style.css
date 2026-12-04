@@ -235,3 +235,7 @@ footer .tbd{color:#e6d3b0}
 .sent.on{background:#e6f2ec;border-color:#1f7a4d;color:#1f7a4d;font-weight:600}
 .opt s{font-weight:400;color:var(--soft);margin-right:4px}
 .opt .lanz{display:block;font-size:.8rem;color:#1f7a4d;font-weight:600;letter-spacing:.02em;margin-top:2px}
+.spot{width:100%;border:0;border-radius:12px;display:block}
+@media (min-width:761px){.sonido .split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
+.spotbox{display:grid;gap:8px;margin-top:6px}
+.spotbox p{margin:0;font-size:.95rem;color:var(--soft)}

@@ -7,6 +7,7 @@ export const CONFIG = {
   contacto: "",            // correo de contacto para la política de datos
   instagramContacto: "festiviashop",
   podcast: "https://open.spotify.com/episode/5l7wa6NWHOXekR0EUPDo21",
+  playlist: "6rLbqgGC64TgxErqKF9Xbs", // Spotify: De: Anónimo, Para: Hipotético
   envioGratisDesde: 150000,
   envios: {
     bq: { label: "Barranquilla", precio: 8000, tiempo: "1 a 2 días hábiles" },
