@@ -608,7 +608,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-copy],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-rename],[data-copy],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
