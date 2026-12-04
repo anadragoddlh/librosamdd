@@ -12,7 +12,15 @@ async function todo() {
   ]);
   // los intentos de pago sin completar se muestran solo durante 2 días
   const corte = Date.now() - 2 * 864e5;
-  return { pedidos: pedidos.filter(p => p.pago === "aprobado" || new Date(p.creado).getTime() > corte), invitados, avisos };
+  // Un solo pago sin completar por persona (el más reciente), y ninguno si esa persona ya pagó.
+  const quien = p => p.invitado || p.correo || p.celular || p.id;
+  const pagaron = new Set(pedidos.filter(p => p.pago === "aprobado").map(quien)), vistos = new Set();
+  const lista = pedidos.filter(p => {
+    if (p.pago === "aprobado") return true;
+    if (new Date(p.creado).getTime() <= corte || pagaron.has(quien(p)) || vistos.has(quien(p))) return false;
+    vistos.add(quien(p)); return true;
+  });
+  return { pedidos: lista, invitados, avisos };
 }
 
 export default async function handler(req, res) {
@@ -37,10 +45,6 @@ export default async function handler(req, res) {
       if (b.on) enviados[kind] = new Date().toISOString(); else delete enviados[kind];
       await sb(`invitados?code=eq.${enc(code)}`, { method: "PATCH", body: { enviados } });
       return send(res, 200, { ok: true });
-    } else if (b.action === "nombre") {
-      const nombre = clean(b.nombre, 80);
-      if (!nombre) return send(res, 400, { error: "Escribe un nombre" });
-      await sb(`invitados?code=eq.${enc(clean(b.code, 80))}`, { method: "PATCH", body: { nombre } });
     } else if (b.action === "liberar") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&estado=eq.confirmado`, { method: "PATCH", body: { estado: "cancelo", cupo: null } });
     } else return send(res, 400, { error: "Acción no válida" });
