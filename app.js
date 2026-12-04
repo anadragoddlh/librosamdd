@@ -265,17 +265,28 @@ function tarjeta(g, l) {
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
    <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
 }
+function recordar(g) {
+  const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
+  return `Hola, ${n} ✨ ¡Qué alegría que me acompañes! 🤍
+
+Para que tu lugar quede apartado a tu nombre, solo falta que lo confirmes en tu invitación personal 👇
+${link}
+
+Los cupos se asignan en el orden en que se confirman ahí, y quiero estar segura de que el tuyo quede guardado.
+
+Con cariño,
+${F}`;
+}
 function msg(g) {
   const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
+  const abre = "Te preparé una invitación personal: ahí están todos los detalles de la noche y puedes confirmar tu asistencia 👇";
+  const cupos = "Los cupos son pocos y se apartan en el orden en que se confirman en la invitación.";
   if (g.estado === "sin-respuesta" && diaLimite()) return isSim(g) ? `Hola, ${n} ✨
 
 Sigo soñando con que exista la posibilidad de que me acompañes en el lanzamiento de ${libro}. Te aprecio mucho y me encantaría que estuvieras presente.
 
-${cuando}
-${donde}
-
-Hoy es el último día para confirmar. Si puedes estar, aparta tu lugar aquí 👇
+Hoy es el último día para confirmar. Si puedes estar, aparta tu lugar en tu invitación 👇
 ${link}
 
 Con cariño,
@@ -283,10 +294,7 @@ ${F}` : `Hola, ${n} ✨
 
 Hoy es el último día para confirmar tu lugar en el lanzamiento de ${libro}, y me encantaría que estuvieras.
 
-${cuando}
-${donde}
-
-Puedes confirmar aquí 👇
+Tu lugar solo queda apartado cuando confirmas en tu invitación 👇
 ${link}
 
 Con cariño,
@@ -295,10 +303,7 @@ ${F}`;
 
 Te envío esta invitación soñando con que exista la posibilidad de que estés. Te aprecio mucho y me encantaría que estuvieras presente en el lanzamiento de mi nuevo poemario, ${libro}.
 
-${cuando}
-${donde}
-
-Confirma antes del ${E.limite} en tu invitación personal 👇
+${abre}
 ${link}
 
 Con cariño,
@@ -307,14 +312,9 @@ ${F}`;
 
 Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
 
-Será una experiencia para habitar el universo del libro, conocer de cerca cómo nació y celebrar juntos que hoy existe.
-
-${cuando}
-${donde}
-
 Esa noche te espera un ejemplar de cortesía 📖 Lo reclamas en el evento con tu código *${codLibro(g)}*
 
-Me encantaría verte ahí. Confirma antes del ${E.limite} en tu invitación personal 👇
+${abre}
 ${link}
 
 Con cariño,
@@ -323,13 +323,10 @@ ${F}`;
 
 Quiero que seas parte de una noche muy especial para mí: el lanzamiento de mi nuevo poemario, ${libro}.
 
-Será una experiencia para habitar el universo del libro, conocer de cerca cómo nació y celebrar juntos que hoy existe.
-
-${cuando}
-${donde}
-
-Me encantaría verte ahí. Confirma antes del ${E.limite} en tu invitación personal 👇
+${abre}
 ${link}
+
+${cupos} Me encantaría verte ahí.
 
 Con cariño,
 ${F}`;
@@ -429,11 +426,11 @@ function panel() {
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
-  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isEsp(g) && isSim(g) ? ` <span class="chip list">Simbólica</span>` : isEsp(g) ? ` <span class="chip list">Simbólica</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
+  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isSim(g) ? ` <span class="chip list">Simbólica</span>` : esCort(g) ? ` <span class="chip list">Cortesía</span>` : g.tipo === "libre" ? ` <span class="chip list">Sin compra</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
-  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
+  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
@@ -615,7 +612,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-copy],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -635,8 +632,8 @@ document.addEventListener("click", async e => {
   }
   else if (t.hasAttribute("data-reload")) cargarPanel();
   else if (t.hasAttribute("data-logout")) { S.pass = ""; S.admin = null; try { sessionStorage.removeItem("panel"); } catch (x) {} render(); }
-  else if (t.dataset.copy) {
-    const g = S.admin.invitados.find(x => x.code === t.dataset.copy); if (!g) return; const text = msg(g);
+  else if (t.dataset.copy || t.dataset.copyr) {
+    const g = S.admin.invitados.find(x => x.code === (t.dataset.copy || t.dataset.copyr)); if (!g) return; const text = t.dataset.copyr ? recordar(g) : msg(g);
     const fallback = () => { S.msg = text; S.sheet = "msg"; sheet(); };
     try { navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado. Pégalo en WhatsApp"), fallback); } catch (err) { fallback(); }
   }
