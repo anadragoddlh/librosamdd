@@ -37,6 +37,10 @@ export default async function handler(req, res) {
       if (b.on) enviados[kind] = new Date().toISOString(); else delete enviados[kind];
       await sb(`invitados?code=eq.${enc(code)}`, { method: "PATCH", body: { enviados } });
       return send(res, 200, { ok: true });
+    } else if (b.action === "nombre") {
+      const nombre = clean(b.nombre, 80);
+      if (!nombre) return send(res, 400, { error: "Escribe un nombre" });
+      await sb(`invitados?code=eq.${enc(clean(b.code, 80))}`, { method: "PATCH", body: { nombre } });
     } else if (b.action === "liberar") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&estado=eq.confirmado`, { method: "PATCH", body: { estado: "cancelo", cupo: null } });
     } else return send(res, 400, { error: "Acción no válida" });
