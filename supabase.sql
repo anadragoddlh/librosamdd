@@ -15,7 +15,7 @@ create table if not exists invitados (
   creado timestamptz not null default now()
 );
 alter table invitados add column if not exists enviados jsonb not null default '{}';
-alter table invitados add column if not exists flex boolean not null default false; -- dijo que sí por WhatsApp: puede separar cupo sin pagar
+alter table invitados add column if not exists flex boolean not null default false; -- dijo que sí por WhatsApp: recibe un mensaje más cercano el día límite
 
 create table if not exists pedidos (
   id text primary key,

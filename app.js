@@ -254,7 +254,7 @@ function tarjeta(g, l) {
    <button class="btn" data-rsvp="espera">Anotarme en la lista de espera</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   }
   if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
-   <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.${g.flex ? " Si hoy no puedes pagar, también puedes separar tu cupo y apartar tu libro después." : ""}`}</p>
+   <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
    <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
    <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
@@ -262,7 +262,6 @@ function tarjeta(g, l) {
    ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
    ${CHK}<p class="err" id="r-err" hidden></p>
    <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
-   ${!isEsp(g) && g.flex ? `<button type="button" class="btn alt" data-rsvp="separar">¿No puedes pagar hoy? Separa tu cupo sin pagar</button><p class="hint" style="margin-top:-4px">Tu libro lo apartas después desde esta misma invitación.</p>` : ""}
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
    <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
 }
@@ -304,10 +303,10 @@ ${F}`;
 
 ¡Qué emoción saber que vas a estar conmigo en el lanzamiento de ${libro}! Ya cuento contigo 🤍
 
-Hoy es el último día para confirmar en tu invitación: ahí se genera tu código QR de entrada y se aparta tu ejemplar 👇
+Hoy es el último día para confirmar en tu invitación: al apartar tu ejemplar se genera tu código QR de entrada y tu cupo queda separado a tu nombre 👇
 ${link}
 
-Y si hoy no puedes hacer el pago, no te preocupes: entra igual y separa tu cupo sin pagar, para que no te pierdas la experiencia. Tu libro lo apartas después desde la misma invitación.
+Si hoy se te complica hacer el pago, escríbeme y te espero un poquito más. Lo importante es que separes tu cupo para que puedas disfrutar la experiencia ✨
 
 Con cariño,
 ${F}`;
@@ -649,11 +648,6 @@ document.addEventListener("click", async e => {
     if (a === "si") { S.flow = "si"; render(); }
     else if (a === "apartar") { S.flow = "apartar"; render(); $("#apartar")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (a === "volver") { S.flow = null; render(); }
-    else if (a === "separar") {
-      const data = Object.fromEntries(new FormData($("#rsvp")));
-      const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
-      if (await accionInv("separar", data, t)) $(".form.done")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
     else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
     else await accionInv(a, null, t);
   }
