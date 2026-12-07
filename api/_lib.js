@@ -63,7 +63,7 @@ export async function contarConfirmados() {
   return rows.length;
 }
 export async function vistaInvitado(code) {
-  const [g] = await sb(`invitados?code=eq.${enc(code)}&select=code,nombre,celular,correo,tipo,estado,cupo,libro,reconfirmado,espera_desde`);
+  const [g] = await sb(`invitados?code=eq.${enc(code)}&select=code,nombre,celular,correo,tipo,estado,cupo,libro,reconfirmado,espera_desde,flex`);
   if (!g) return null;
   const confirmados = await contarConfirmados();
   let posicion = null;

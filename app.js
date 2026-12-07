@@ -254,7 +254,7 @@ function tarjeta(g, l) {
    <button class="btn" data-rsvp="espera">Anotarme en la lista de espera</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   }
   if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
-   <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
+   <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.${g.flex ? " Si hoy no puedes pagar, también puedes separar tu cupo y apartar tu libro después." : ""}`}</p>
    <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
    <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
@@ -262,6 +262,7 @@ function tarjeta(g, l) {
    ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
    ${CHK}<p class="err" id="r-err" hidden></p>
    <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
+   ${!isEsp(g) && g.flex ? `<button type="button" class="btn alt" data-rsvp="separar">¿No puedes pagar hoy? Separa tu cupo sin pagar</button><p class="hint" style="margin-top:-4px">Tu libro lo apartas después desde esta misma invitación.</p>` : ""}
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
    <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
 }
@@ -282,7 +283,8 @@ function msg(g) {
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
   const abre = "Te preparé una invitación personal: ahí están todos los detalles de la noche y puedes confirmar tu asistencia 👇";
   const cupos = "Los cupos son pocos y se apartan en el orden en que se confirman en la invitación.";
-  if (g.estado === "sin-respuesta" && diaLimite()) return isSim(g) ? `Hola, ${n} ✨
+  if (g.estado === "sin-respuesta" && diaLimite()) {
+    if (isSim(g)) return `Hola, ${n} ✨
 
 Sigo soñando con que exista la posibilidad de que me acompañes en el lanzamiento de ${libro}. Te aprecio mucho y me encantaría que estuvieras presente.
 
@@ -290,15 +292,35 @@ Hoy es el último día para confirmar. Si puedes estar, aparta tu lugar en tu in
 ${link}
 
 Con cariño,
-${F}` : `Hola, ${n} ✨
+${F}`;
+    if (isReg(g)) return `Hola, ${n} ✨
 
-Hoy es el último día para confirmar tu lugar en el lanzamiento de ${libro}, y me encantaría que estuvieras.
-
-Tu lugar solo queda apartado cuando confirmas en tu invitación 👇
+Te recuerdo que hoy es el último día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se genera tu pase con código QR, con el que esa noche reclamas tu ejemplar de cortesía 📖 👇
 ${link}
 
 Con cariño,
 ${F}`;
+    if (g.flex) return `Hola, ${n} ✨
+
+¡Qué emoción saber que vas a estar conmigo en el lanzamiento de ${libro}! Ya cuento contigo 🤍
+
+Hoy es el último día para confirmar en tu invitación: ahí se genera tu código QR de entrada y se aparta tu ejemplar 👇
+${link}
+
+Y si hoy no puedes hacer el pago, no te preocupes: entra igual y separa tu cupo sin pagar, para que no te pierdas la experiencia. Tu libro lo apartas después desde la misma invitación.
+
+Con cariño,
+${F}`;
+    return `Hola, ${n} ✨
+
+Te recuerdo que hoy es el último día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se te genera tu código QR de entrada, se aparta tu ${isEsp(g) ? "cupo" : "ejemplar"} y ya tienes todo para vivir la experiencia esa noche 👇
+${link}
+
+Y si no puedes acompañarme, cuéntame igual para pasarle tu cupo a otra persona 🤍
+
+Con cariño,
+${F}`;
+  }
   if (g.estado === "sin-respuesta" && isSim(g)) return `Hola, ${n} ✨
 
 Te envío esta invitación soñando con que exista la posibilidad de que estés. Te aprecio mucho y me encantaría que estuvieras presente en el lanzamiento de mi nuevo poemario, ${libro}.
@@ -426,11 +448,11 @@ function panel() {
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
  ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
-  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isSim(g) ? ` <span class="chip list">Simbólica</span>` : esCort(g) ? ` <span class="chip list">Cortesía</span>` : g.tipo === "libre" ? ` <span class="chip list">Sin compra</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
+  <div class="ghead"><div><b>${esc(g.nombre)}</b>${isSim(g) ? ` <span class="chip list">Simbólica</span>` : esCort(g) ? ` <span class="chip list">Cortesía</span>` : g.tipo === "libre" ? ` <span class="chip list">Sin compra</span>` : ""}${g.flex && g.tipo === "compra" ? ` <span class="chip list">Dijo sí por WhatsApp</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
-  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
+  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
@@ -612,7 +634,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -627,6 +649,11 @@ document.addEventListener("click", async e => {
     if (a === "si") { S.flow = "si"; render(); }
     else if (a === "apartar") { S.flow = "apartar"; render(); $("#apartar")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (a === "volver") { S.flow = null; render(); }
+    else if (a === "separar") {
+      const data = Object.fromEntries(new FormData($("#rsvp")));
+      const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
+      if (await accionInv("separar", data, t)) $(".form.done")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
     else await accionInv(a, null, t);
   }
@@ -636,6 +663,10 @@ document.addEventListener("click", async e => {
     const g = S.admin.invitados.find(x => x.code === (t.dataset.copy || t.dataset.copyr)); if (!g) return; const text = t.dataset.copyr ? recordar(g) : msg(g);
     const fallback = () => { S.msg = text; S.sheet = "msg"; sheet(); };
     try { navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado. Pégalo en WhatsApp"), fallback); } catch (err) { fallback(); }
+  }
+  else if (t.dataset.flex) {
+    const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;
+    try { S.admin = await adminApi({ action: "flex", code: g.code, on: !g.flex }); render(); toast(g.flex ? "Listo" : "Marcada: dijo sí por WhatsApp"); } catch (err) { toast(err.message); }
   }
   else if (t.dataset.free) {
     const c = t.dataset.free;
