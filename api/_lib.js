@@ -71,7 +71,8 @@ export async function vistaInvitado(code) {
     const esp = await sb("invitados?select=code&estado=eq.espera&order=espera_desde.asc");
     posicion = esp.findIndex(x => x.code === code) + 1;
   }
-  return { invitado: g, libres: Math.max(0, CONFIG.evento.cupos - confirmados), posicion };
+  const [ver] = await sb(`pedidos?invitado=eq.${enc(code)}&pago=eq.verificar&select=id,total,tipo&order=creado.desc&limit=1`);
+  return { invitado: g, libres: Math.max(0, CONFIG.evento.cupos - confirmados), posicion, verificando: ver || null };
 }
 
 // --- cerrar un pago aprobado (se puede llamar varias veces sin duplicar) ---

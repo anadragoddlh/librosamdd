@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { sb, send, readJson, clean, enc, adminOk } from "./_lib.js";
+import { sb, send, readJson, clean, enc, adminOk, finalizar } from "./_lib.js";
 
 const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
 const slug = s => (s || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "inv";
@@ -17,6 +17,7 @@ async function todo() {
   const pagaron = new Set(pedidos.filter(p => p.pago === "aprobado").map(quien)), vistos = new Set();
   const lista = pedidos.filter(p => {
     if (p.pago === "aprobado") return true;
+    if (p.pago === "verificar") { if (pagaron.has(quien(p))) return false; vistos.add(quien(p)); return true; }
     if (new Date(p.creado).getTime() <= corte || pagaron.has(quien(p)) || vistos.has(quien(p))) return false;
     vistos.add(quien(p)); return true;
   });
@@ -45,6 +46,10 @@ export default async function handler(req, res) {
       if (b.on) enviados[kind] = new Date().toISOString(); else delete enviados[kind];
       await sb(`invitados?code=eq.${enc(code)}`, { method: "PATCH", body: { enviados } });
       return send(res, 200, { ok: true });
+    } else if (b.action === "verificar") {
+      const id = clean(b.id, 80);
+      if (b.ok) await finalizar(id, "nequi");
+      else await sb(`pedidos?id=eq.${enc(id)}&pago=eq.verificar`, { method: "PATCH", body: { pago: "no llegó" } });
     } else if (b.action === "flex") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.compra`, { method: "PATCH", body: { flex: !!b.on } });
     } else if (b.action === "liberar") {

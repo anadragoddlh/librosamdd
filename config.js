@@ -6,6 +6,7 @@ export const CONFIG = {
   firma: "Ana María",       // cómo firmas los mensajes de WhatsApp
   contacto: "",            // correo de contacto para la política de datos
   instagramContacto: "festiviashop",
+  nequi: "3014041531",      // pago por transferencia, sin comisión (se verifica en el panel)
   podcast: "https://open.spotify.com/episode/5l7wa6NWHOXekR0EUPDo21",
   playlist: "6rLbqgGC64TgxErqKF9Xbs", // Spotify: De: Anónimo, Para: Hipotético
   envioGratisDesde: 150000,

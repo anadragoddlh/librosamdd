@@ -40,7 +40,10 @@ export default async function handler(req, res) {
         ciudad: b.tipo === "recoger" ? "Invitado que no asiste" : "Lanzamiento", direccion: b.tipo === "recoger" ? "Recoge en Barranquilla" : "Recoge en el evento" });
     } else return send(res, 400, { error: "Pedido no válido." });
 
+    // Transferencia a Nequi: queda "por verificar" hasta que se apruebe en el panel.
+    if (b.medio === "nequi") pedido.pago = "verificar";
     await sb("pedidos", { method: "POST", body: pedido, prefer: "return=minimal" });
+    if (b.medio === "nequi") return send(res, 200, { nequi: true, orderId: pedido.id, amount: pedido.total, tipo: pedido.tipo });
     const amount = String(pedido.total);
     const site = (process.env.SITE_URL || ("https://" + req.headers.host)).replace(/\/$/, "");
     const description = pedido.items.map(i => P[i.id].nombre).join(" + ").slice(0, 100);

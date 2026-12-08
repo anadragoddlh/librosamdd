@@ -65,9 +65,11 @@ function loadBold() {
   return boldReady;
 }
 async function pagar(payload, btn) {
+  if (CONFIG.nequi && !payload.medio) { S.pay = payload; S.sheet = "pago"; sheet(); return; }
   if (btn) btn.disabled = true;
   try {
     const r = await api("/api/checkout", payload);
+    if (r.nequi) { S.nequi = r; S.sheet = "nequi"; if (r.tipo === "tienda") { S.cart = {}; saveCart(); } else { S.flow = null; await cargarInvitacion(); } sheet(); if (btn) btn.disabled = false; render(); return; }
     await loadBold();
     const c = new window.BoldCheckout({ orderId: r.orderId, currency: r.currency, amount: r.amount, apiKey: r.apiKey,
       integritySignature: r.integritySignature, description: r.description, redirectionUrl: r.redirectionUrl, customerData: r.customerData });
@@ -213,6 +215,12 @@ function invitacion() {
  </div></div>${apoyos()}`;
 }
 const opt = (name, v, t, p, c) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${c ? "checked" : ""}><span>${t}<b class="num">${p}</b></span></label>`;
+function verif(v) {
+  const txt = `Hola, Ana María ✨ Te envío el comprobante de mi transferencia por ${cop(v.total)} (pedido ${v.id}).`;
+  return `<div class="form done"><span class="eyebrow">Pago en verificación</span><h2>¡Recibí tu confirmación!</h2>
+   <p>Transfiere <b class="num">${cop(v.total)}</b> a Nequi <b class="num">${CONFIG.nequi}</b> y envíame el comprobante. Cuando verifique tu pago, tu cupo queda confirmado y aquí aparece tu pase con el código QR.</p>
+   <a class="btn wa" href="${wa(CONFIG.nequi, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></div>`;
+}
 function tarjeta(g, l) {
   const n = esc(first(g));
   if (g.estado === "confirmado" && isApa(g) && S.flow === "apartar") return `<form class="form" id="apartar" novalidate><span class="eyebrow">Tu libro para esa noche</span><h2>Aparta tu ejemplar</h2>
@@ -226,7 +234,7 @@ function tarjeta(g, l) {
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
    <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${libroPagado(g) ? `<span class="cod">Tu ejemplar de ${esc(g.libro)} te espera esa noche</span>` : isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
-   ${isApa(g) ? `<button class="btn alt" data-rsvp="apartar">Quiero apartar mi libro para el día del evento</button>` : ""}
+   ${isApa(g) ? (S.info && S.info.verificando ? `<p class="hint">Tu pago por Nequi del libro está en verificación. Cuando lo confirme, tu ejemplar queda apartado.</p>` : `<button class="btn alt" data-rsvp="apartar">Quiero apartar mi libro para el día del evento</button>`) : ""}
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    ${CONFIG.playlist ? `<div class="spotbox"><span class="eyebrow">Mientras llega la noche</span><p>Así suena el libro. Esta es la música que acompañará el lanzamiento.</p><iframe class="spot" title="Playlist del lanzamiento en Spotify" src="https://open.spotify.com/embed/playlist/${CONFIG.playlist}?utm_source=generator&theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>` : ""}
@@ -248,6 +256,7 @@ function tarjeta(g, l) {
    <button class="btn">Apartar mi libro</button>
    <button type="button" class="btn alt" data-rsvp="reabrir">Cambié de opinión, quiero asistir</button></form>`;
   }
+  if (S.info && S.info.verificando && g.estado !== "confirmado") return verif(S.info.verificando);
   if (l === 0) {
     if (g.estado === "espera") return `<div class="form done"><span class="eyebrow">Lista de espera</span><h2>Eres el número ${S.info.posicion || 1} de la lista</h2><p>Si alguien libera su cupo, te escribimos para que confirmes.</p></div>`;
     return `<div class="form done"><h2>Los ${E.cupos} cupos se llenaron</h2><p>Puedes quedar en la lista de espera. Si alguien no puede ir, te avisamos.</p>
@@ -425,6 +434,7 @@ function panel() {
   const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
   const fecha = d => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
   return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
+ ${pedidos.some(o => o.pago === "verificar") ? `<p class="hint">${(n => n === 1 ? "Tienes 1 transferencia" : `Tienes ${n} transferencias`)(pedidos.filter(o => o.pago === "verificar").length)} a Nequi por verificar. Revisa tu Nequi y márcalas abajo, en Pedidos.</p>` : ""}
  <div class="kpis num">
   <div><b>${cop(ventas)}</b><span>Ventas</span></div>
   <div><b>${pend}</b><span>Por despachar</span></div>
@@ -463,7 +473,7 @@ function panel() {
 
  <h2>Pedidos</h2>
  ${pedidos.length ? `<div class="tw"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Enviar a</th><th>Libros</th><th>Total</th><th>Estado</th></tr></thead><tbody>
- ${pedidos.map(o => `<tr><td class="num"><b>${esc(o.id)}</b><div class="small">${fecha(o.creado)}</div>${o.pago !== "aprobado" ? `<span class="chip ${o.pago === "pendiente" ? "wait" : "alert"}">${o.pago === "pendiente" ? "Pago sin completar" : "Pago " + esc(o.pago)}</span>` : ""}</td>
+ ${pedidos.map(o => `<tr><td class="num"><b>${esc(o.id)}</b><div class="small">${fecha(o.creado)}</div>${o.pago === "verificar" ? `<span class="chip wait">Nequi por verificar</span><div class="vbtns"><button class="btn" data-ver="${esc(o.id)}" data-ok="1">Ya me llegó</button><button class="lnk" data-ver="${esc(o.id)}" data-ok="0">${S.confirm === "nover-" + o.id ? "¿Seguro? No llegó" : "No llegó"}</button></div>` : o.pago !== "aprobado" ? `<span class="chip ${o.pago === "pendiente" ? "wait" : "alert"}">${o.pago === "pendiente" ? "Pago sin completar" : "Pago " + esc(o.pago)}</span>` : ""}</td>
  <td>${esc(o.nombre)}<div class="small">${esc(o.celular)}<br>${esc(o.correo)}</div></td>
  <td>${esc(o.direccion)}<div class="small">${esc(o.ciudad)}</div></td>
  <td>${(o.items || []).map(i => `${i.q} × ${esc(P[i.id]?.nombre || i.id)}`).join("<br>")}${o.regalo ? `<div class="small">Regalo para ${esc(o.regalo.para || "—")}${o.regalo.tarjeta ? `: "${esc(o.regalo.tarjeta)}"` : ""}</div>` : ""}${o.dedicatoria ? `<div class="small">Dedicatoria: ${esc(o.dedicatoria)}</div>` : ""}${o.nota ? `<div class="small"><b>${esc(o.nota)}</b></div>` : ""}</td>
@@ -547,12 +557,26 @@ function sheet() {
    <div class="f"><label for="c-x">Dedicatoria (opcional)</label><textarea id="c-x" name="dedicatoria" rows="2">${esc(d.dedicatoria)}</textarea></div>
    ${CHK}<p class="err" id="c-err" hidden></p>
    <button class="btn">Ir a pagar</button>
-   <p class="note">Te llevamos a Bold para pagar con Nequi, PSE, Botón Bancolombia, QR Bre-B o tarjeta.</p></form>`;
+   <p class="note">Puedes pagar por transferencia a Nequi o con tarjeta, PSE u otros medios.</p></form>`;
   }
   if (S.sheet === "legal") {
     const [t, f] = LEGAL[S.legal];
     h = head(t) + `<div class="legal">${f()}</div><button class="btn" ${S.back ? "data-back" : "data-close"}>${S.back ? "Volver" : "Cerrar"}</button>`;
   }
+  if (S.sheet === "pago") h = head("¿Cómo quieres pagar?") + `<div class="pagos">
+   <button class="btn" data-medio="nequi">Transferencia a Nequi</button>
+   <button class="btn alt" data-medio="bold">Tarjeta, PSE u otros medios</button></div>
+   <p class="note">Con la transferencia a Nequi tu pago se confirma cuando yo lo verifique.</p>`;
+  if (S.sheet === "nequi") { const r = S.nequi || {}, num = CONFIG.nequi;
+    const txt = `Hola, Ana María ✨ Te envío el comprobante de mi transferencia por ${cop(r.amount)} (pedido ${r.orderId}).`;
+    h = head("Transfiere a Nequi") + `<div class="nequi"><span class="eyebrow">Valor a transferir</span><b class="num big">${cop(r.amount)}</b>
+   <span class="eyebrow">Nequi</span><b class="num big">${num.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")}</b><span class="small">A nombre de ${esc(CONFIG.autor)}</span>
+   <button class="btn alt" data-copynum>Copiar número</button></div>
+   <ol class="steps"><li><b>Haz la transferencia</b><span>Desde Nequi o cualquier banco, por el valor exacto.</span></li>
+   <li><b>Envíame el comprobante</b><span>Por WhatsApp, con el botón de abajo.</span></li>
+   <li><b>Listo</b><span>${r.tipo === "evento" ? "Cuando verifique tu pago, tu cupo queda confirmado y en tu invitación aparece tu pase con el código QR." : r.tipo === "tienda" ? "Cuando verifique tu pago, preparo tu pedido y te escribo para el envío." : "Cuando verifique tu pago, tu ejemplar queda apartado a tu nombre."}</span></li></ol>
+   <a class="btn wa" href="${wa(num, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+   <button class="btn alt" data-close>Cerrar</button>`; }
   if (S.sheet === "msg") h = head("Mensaje para WhatsApp") + `<p>Copia este texto y pégalo en el chat de la persona.</p><textarea class="msg" id="msgtxt" readonly>${esc(S.msg)}</textarea><button class="btn" data-close>Listo</button>`;
   o.innerHTML = `<div class="shade" data-shade><aside class="sheet" role="dialog" aria-modal="true">${h}</aside></div>`;
   const m = $("#msgtxt"); if (m) { m.focus(); m.select(); }
@@ -633,7 +657,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -657,6 +681,17 @@ document.addEventListener("click", async e => {
     const g = S.admin.invitados.find(x => x.code === (t.dataset.copy || t.dataset.copyr)); if (!g) return; const text = t.dataset.copyr ? recordar(g) : msg(g);
     const fallback = () => { S.msg = text; S.sheet = "msg"; sheet(); };
     try { navigator.clipboard.writeText(text).then(() => toast("Mensaje copiado. Pégalo en WhatsApp"), fallback); } catch (err) { fallback(); }
+  }
+  else if (t.dataset.medio) {
+    const p = S.pay; if (!p) return; S.sheet = null; sheet();
+    await pagar({ ...p, medio: t.dataset.medio }, t);
+  }
+  else if (t.hasAttribute("data-copynum")) { try { navigator.clipboard.writeText(CONFIG.nequi).then(() => toast("Número copiado")); } catch (x) {} }
+  else if (t.dataset.ver) {
+    const ok = t.dataset.ok === "1";
+    if (!ok && S.confirm !== "nover-" + t.dataset.ver) { S.confirm = "nover-" + t.dataset.ver; render(); return; }
+    S.confirm = null;
+    try { S.admin = await adminApi({ action: "verificar", id: t.dataset.ver, ok }); render(); toast(ok ? "Pago confirmado" : "Marcado: no llegó"); } catch (err) { toast(err.message); }
   }
   else if (t.dataset.flex) {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;

@@ -239,3 +239,9 @@ footer .tbd{color:#e6d3b0}
 @media (min-width:761px){.sonido .split{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center}}
 .spotbox{display:grid;gap:8px;margin-top:6px}
 .spotbox p{margin:0;font-size:.95rem;color:var(--soft)}
+.pagos{display:grid;gap:10px;margin:6px 0 12px}
+.nequi{display:grid;gap:4px;justify-items:center;text-align:center;border:1px dashed #b9b2a6;border-radius:14px;padding:18px;margin-bottom:14px}
+.nequi .big{font-size:1.6rem;margin-bottom:8px}
+.nequi .btn{margin-top:6px}
+.vbtns{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.vbtns .btn{padding:6px 12px;font-size:.82rem;min-height:0}
