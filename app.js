@@ -419,6 +419,36 @@ ${F}`;
 }
 
 // ---------- panel ----------
+const MAPA = [
+  ["ok", "Confirmados"], ["si", "Dijeron sí, sin confirmar"], ["mt", "Pidieron más tiempo"],
+  ["ne", "Sin enviar invitación"], ["sr", "Enviada, sin respuesta"], ["eq", "Cortesía · equipo"], ["fam", "Cortesía · familia"]
+];
+function catMapa(g) {
+  if (g.estado === "no-asiste" || g.estado === "cancelo") return null;
+  if (esCort(g)) return g.equipo ? "eq" : "fam";
+  if (g.estado === "confirmado") return "ok";
+  if (g.mas_tiempo) return "mt";
+  if (g.flex) return "si";
+  if (!(g.enviados || {}).invitacion) return "ne";
+  return "sr";
+}
+function mapa(all) {
+  const by = {}; MAPA.forEach(([k]) => by[k] = []);
+  all.forEach(g => { const k = catMapa(g); if (k) by[k].push(g); });
+  const seat = (k, g, pend) => `<i class="ms ${k}${pend ? " pend" : ""}" title="${esc(g.nombre)}"></i>`;
+  const cort = [...by.eq, ...by.fam].sort((a, b) => (b.estado === "confirmado") - (a.estado === "confirmado"));
+  const cortSeats = cort.map(g => seat(esCort(g) && g.equipo ? "eq" : "fam", g, g.estado !== "confirmado")).join("") + Array.from({ length: Math.max(0, 10 - cort.length) }, () => `<i class="ms"></i>`).join("");
+  const venta = [...by.ok, ...by.mt, ...by.si, ...by.ne, ...by.sr];
+  const ventaSeats = venta.slice(0, E.cupos).map(g => seat(catMapa(g), g)).join("") + Array.from({ length: Math.max(0, E.cupos - venta.length) }, () => `<i class="ms"></i>`).join("");
+  const extra = venta.slice(E.cupos);
+  const libres = Math.max(0, E.cupos - venta.length);
+  return `<div class="mapa">
+  <div class="mrow"><span class="small">Cortesía · ${by.eq.length + by.fam.length}/10</span><div class="mseats">${cortSeats}</div></div>
+  <div class="mrow"><span class="small">Venta · ${Math.min(venta.length, E.cupos)}/${E.cupos}</span><div class="mseats">${ventaSeats}</div>
+  ${extra.length ? `<div class="mseats over">${extra.map(g => seat(catMapa(g), g)).join("")}</div><p class="hint">Si todos confirman, te faltarían ${extra.length === 1 ? "1 cupo" : extra.length + " cupos"}: ${extra.map(g => esc(g.nombre)).join(", ")}.</p>` : `<p class="small" style="margin-top:6px">${libres === 1 ? "1 cupo libre" : libres + " cupos libres"} aunque todos confirmen.</p>`}</div>
+  <div class="mleg">${MAPA.filter(([k]) => by[k].length).map(([k, t]) => `<div><i class="ms ${k}"></i><div><b>${t} · ${by[k].length}</b><span class="small">${by[k].map(g => esc(g.nombre.split(" · ")[0]) + (esCort(g) && g.estado !== "confirmado" ? " (sin confirmar)" : "")).join(", ")}</span></div></div>`).join("")}</div>
+ </div>`;
+}
 function panel() {
   if (!S.admin) return `<div class="w panel"><form class="form login" id="login" novalidate><h2>Mi panel</h2>
     <div class="f"><label for="p-p">Contraseña</label><input id="p-p" name="pass" type="password" autocomplete="current-password"></div>
@@ -451,6 +481,9 @@ function panel() {
   <div><b>${porEnviar}</b><span>Mensajes por enviar</span></div>
  </div>
 
+ <h2>Mapa de cupos</h2>
+ ${mapa(all)}
+
  <h2>Invitados al lanzamiento</h2>
  <form class="addrow" id="nuevo" novalidate>
   <div class="f"><label for="n-n">Nombre del invitado</label><input id="n-n" name="nombre" autocomplete="off"></div>
@@ -465,7 +498,7 @@ function panel() {
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
-  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${g.estado === "sin-respuesta" || g.estado === "espera" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="1">${S.confirm === "no-" + g.code ? "¿Confirmas? No asistirá" : "Dijo que no"}</button>` : ""}${g.estado === "no-asiste" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="0">Deshacer: no asistirá</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
+  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${!esCort(g) && g.estado !== "confirmado" && g.estado !== "no-asiste" && g.estado !== "cancelo" ? `<button class="lnk" data-marca="tiempo" data-code="${esc(g.code)}" data-on="${g.mas_tiempo ? 0 : 1}">${g.mas_tiempo ? "Quitar: pidió más tiempo" : "Pidió más tiempo"}</button>` : ""}${esCort(g) ? `<button class="lnk" data-marca="equipo" data-code="${esc(g.code)}" data-on="${g.equipo ? 0 : 1}">${g.equipo ? "Pasar a cortesía familia" : "Pasar a cortesía equipo"}</button>` : ""}${g.estado === "sin-respuesta" || g.estado === "espera" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="1">${S.confirm === "no-" + g.code ? "¿Confirmas? No asistirá" : "Dijo que no"}</button>` : ""}${g.estado === "no-asiste" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="0">Deshacer: no asistirá</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
@@ -661,7 +694,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -696,6 +729,9 @@ document.addEventListener("click", async e => {
     if (!ok && S.confirm !== "nover-" + t.dataset.ver) { S.confirm = "nover-" + t.dataset.ver; render(); return; }
     S.confirm = null;
     try { S.admin = await adminApi({ action: "verificar", id: t.dataset.ver, ok }); render(); toast(ok ? "Pago confirmado" : "Marcado: no llegó"); } catch (err) { toast(err.message); }
+  }
+  else if (t.dataset.marca) {
+    try { S.admin = await adminApi({ action: "marca", campo: t.dataset.marca, code: t.dataset.code, on: t.dataset.on === "1" }); render(); toast("Listo"); } catch (err) { toast(err.message); }
   }
   else if (t.dataset.noasiste) {
     const c = t.dataset.noasiste, on = t.dataset.on === "1";

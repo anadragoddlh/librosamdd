@@ -245,3 +245,21 @@ footer .tbd{color:#e6d3b0}
 .nequi .btn{margin-top:6px}
 .vbtns{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
 .vbtns .btn{padding:6px 12px;font-size:.82rem;min-height:0}
+.mapa{border:1px solid var(--line);border-radius:14px;padding:16px;margin:10px 0 28px;background:#fff;display:grid;gap:14px}
+.mrow{display:grid;gap:6px}
+.mseats{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;max-width:360px}
+.mseats.over{margin-top:6px}
+.mseats.over .ms{outline:2px solid var(--bad);outline-offset:1px}
+.ms{display:block;aspect-ratio:1;border-radius:50% 50% 6px 6px;background:var(--paper);border:1px dashed var(--fog);width:100%}
+.ms.ok{background:#2b2724;border:1px solid #2b2724}
+.ms.si{background:#b3ada6;border:1px solid #b3ada6}
+.ms.mt{background:#8f73b8;border:1px solid #8f73b8}
+.ms.ne{background:#6d93b5;border:1px solid #6d93b5}
+.ms.sr{background:#fff;border:1.5px solid #8a837c}
+.ms.eq{background:#c9a24a;border:1px solid #c9a24a}
+.ms.fam{background:#d49a86;border:1px solid #d49a86}
+.ms.pend{background:#fff;border-width:2px;border-style:solid}
+.mleg{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.mleg>div{display:grid;grid-template-columns:16px 1fr;gap:10px;align-items:start}
+.mleg .ms{width:16px;margin-top:3px}
+.mleg b{font-weight:500;font-size:.9rem;display:block}
