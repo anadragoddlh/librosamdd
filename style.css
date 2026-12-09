@@ -263,3 +263,9 @@ footer .tbd{color:#e6d3b0}
 .mleg>div{display:grid;grid-template-columns:16px 1fr;gap:10px;align-items:start}
 .mleg .ms{width:16px;margin-top:3px}
 .mleg b{font-weight:500;font-size:.9rem;display:block}
+.libcard{display:grid;grid-template-columns:92px 1fr;gap:16px;align-items:start;text-align:left;border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#fff}
+.libcard img{width:92px;border-radius:4px;box-shadow:0 6px 16px rgba(60,50,40,.18)}
+.libcard>div{display:grid;gap:4px}
+.libcard b{font-family:var(--display);font-size:1.25rem;font-weight:500;color:var(--sepia);line-height:1.1}
+.libcard s{opacity:.6;margin-right:4px}
+.libcard .btn{grid-column:1/-1;width:100%;margin:2px 0 0}

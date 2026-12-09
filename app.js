@@ -221,6 +221,12 @@ function verif(v) {
    <p>Transfiere <b class="num">${cop(v.total)}</b> a Nequi <b class="num">${CONFIG.nequi}</b> y envíame el comprobante. Cuando verifique tu pago, tu cupo queda confirmado y aquí aparece tu pase con el código QR.</p>
    <a class="btn wa" href="${wa(CONFIG.nequi, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></div>`;
 }
+function libroCard(g, cta) {
+  return `<div class="libcard"><img src="/img/anonimo.jpg" alt="Portada de ${esc(P.preventa.nombre)}"><div>
+   <span class="eyebrow">Reserva tu libro</span><b>${esc(P.preventa.nombre)}</b>
+   <span class="num"><s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)} <small class="lanz">Precio de lanzamiento</small></span>
+   <span class="small">Te lo entrego esa noche, en tus manos.</span></div>${cta || ""}</div>`;
+}
 function tarjeta(g, l) {
   const n = esc(first(g));
   if (g.estado === "confirmado" && isApa(g) && S.flow === "apartar") return `<form class="form" id="apartar" novalidate><span class="eyebrow">Tu libro para esa noche</span><h2>Aparta tu ejemplar</h2>
@@ -234,7 +240,7 @@ function tarjeta(g, l) {
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
    <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${libroPagado(g) ? `<span class="cod">Tu ejemplar de ${esc(g.libro)} te espera esa noche</span>` : isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
-   ${isApa(g) ? (S.info && S.info.verificando ? `<p class="hint">Tu pago por Nequi del libro está en verificación. Cuando lo confirme, tu ejemplar queda apartado.</p>` : `<button class="btn alt" data-rsvp="apartar">Quiero apartar mi libro para el día del evento</button>`) : ""}
+   ${isApa(g) ? (S.info && S.info.verificando ? `<p class="hint">Tu pago por Nequi del libro está en verificación. Cuando lo confirme, tu ejemplar queda apartado.</p>` : libroCard(g, `<button class="btn" data-rsvp="apartar">Reservar mi libro</button>`)) : ""}
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    ${CONFIG.playlist ? `<div class="spotbox"><span class="eyebrow">Mientras llega la noche</span><p>Así suena el libro. Esta es la música que acompañará el lanzamiento.</p><iframe class="spot" title="Playlist del lanzamiento en Spotify" src="https://open.spotify.com/embed/playlist/${CONFIG.playlist}?utm_source=generator&theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>` : ""}
@@ -264,13 +270,15 @@ function tarjeta(g, l) {
   }
   if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
    <p>${isEsp(g) ? "Confirma tu asistencia para apartar tu lugar." : `Tu cupo queda confirmado cuando apartas tu ejemplar de ${esc(P.preventa.nombre)}. Lo recoges ese día, sin costo de envío.`}</p>
-   <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
+   <button class="btn pink" data-rsvp="si">Sí, asistiré</button><button class="btn alt" data-rsvp="no">No podré ir</button>
+   ${isApa(g) ? libroCard(g, `<button class="btn alt" data-rsvp="si-libro">Asistir y reservar mi libro</button>`) : ""}</div>`;
   return `<form class="form" id="rsvp" novalidate><h2>Confirma tu asistencia</h2>
    <div class="row2"><div class="f"><label for="r-e">Correo</label><input id="r-e" name="correo" type="email" required autocomplete="email" value="${esc(g.correo)}"></div>
    <div class="f"><label for="r-t">Celular</label><input id="r-t" name="celular" inputmode="tel" required autocomplete="tel" value="${esc(g.celular)}"></div></div>
+   ${isApa(g) ? `${libroCard(g)}<div class="f"><span style="font-weight:600;font-size:.92rem">¿Quieres reservar tu libro?</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, S.conLibro)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}${opt("extra", "solo", "Por ahora solo mi asistencia", "", !S.conLibro)}</div>` : ""}
    ${isEsp(g) ? "" : `<div class="f"><span style="font-weight:600;font-size:.92rem">Tu libro</span>${opt("extra", "preventa", `${esc(P.preventa.nombre)}<small class="lanz">Precio de lanzamiento</small>`, `<s>${cop(P.preventa.despues)}</s> ${cop(P.preventa.precio)}`, true)}${opt("extra", "combo", esc(P.combo.nombre), cop(P.combo.precio))}</div>`}
    ${CHK}<p class="err" id="r-err" hidden></p>
-   <button class="btn pink" id="r-go">${isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
+   <button class="btn pink" id="r-go">${isApa(g) ? (S.conLibro ? "Confirmar y reservar mi libro" : "Confirmar mi asistencia") : isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
    <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
 }
@@ -661,6 +669,10 @@ document.addEventListener("submit", async e => {
   }
   if (f.id === "rsvp") {
     const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
+    if (isApa(S.guest) && (data.extra === "preventa" || data.extra === "combo")) {
+      if (!(await accionInv("confirmar", data, btn))) return;
+      await pagar({ tipo: "apartar", code: code(), k: data.extra, datos: data }, btn); return;
+    }
     if (isEsp(S.guest)) { if (await accionInv("confirmar", data, btn)) $(".form.done")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     await pagar({ tipo: "evento", code: code(), k: data.extra, datos: data }, btn);
   }
@@ -707,7 +719,7 @@ document.addEventListener("click", async e => {
   else if (t.hasAttribute("data-back")) { S.sheet = S.back || null; S.back = null; sheet(); }
   else if (t.dataset.rsvp) {
     const a = t.dataset.rsvp;
-    if (a === "si") { S.flow = "si"; render(); }
+    if (a === "si" || a === "si-libro") { S.flow = "si"; S.conLibro = a === "si-libro"; render(); }
     else if (a === "apartar") { S.flow = "apartar"; render(); $("#apartar")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (a === "volver") { S.flow = null; render(); }
     else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
@@ -771,3 +783,8 @@ if (r0 === "inv") cargarInvitacion();
 if (r0 === "panel") cargarPanel();
 if (r0 === "gracias") cargarGracias();
 if (r0 === "tienda" && location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 50);
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.name === "extra" && t.closest("#rsvp") && isApa(S.guest)) { S.conLibro = t.value !== "solo"; const b = $("#r-go"); if (b) b.textContent = S.conLibro ? "Confirmar y reservar mi libro" : "Confirmar mi asistencia"; }
+});
