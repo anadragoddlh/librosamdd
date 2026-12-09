@@ -8,7 +8,8 @@ export const CONFIG = {
   instagramContacto: "festiviashop",
   nequi: "3014041531",      // pago por transferencia, sin comisión (se verifica en el panel)
   podcast: "https://open.spotify.com/episode/5l7wa6NWHOXekR0EUPDo21",
-  playlist: "6rLbqgGC64TgxErqKF9Xbs", // Spotify: De: Anónimo, Para: Hipotético
+  playlist: "6rLbqgGC64TgxErqKF9Xbs",
+  portadaReel: "https://www.instagram.com/reel/DgtN8jURCyh/", // revelación de la portada (va en el recordatorio del 8 dic) // Spotify: De: Anónimo, Para: Hipotético
   envioGratisDesde: 150000,
   envios: {
     bq: { label: "Barranquilla", precio: 8000, tiempo: "1 a 2 días hábiles" },
