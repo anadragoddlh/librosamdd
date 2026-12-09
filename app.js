@@ -295,6 +295,13 @@ Con cariño,
 ${F}`;
 }
 function msg(g) {
+  const m = msg0(g);
+  // Las invitaciones nuevas (aún sin enviar) llevan la revelación de la portada después del saludo.
+  if (!m || !CONFIG.portadaReel || g.estado !== "sin-respuesta" || (g.enviados || {}).invitacion || m.includes(CONFIG.portadaReel)) return m;
+  const i = m.indexOf("\n\n"), extra = `Por fin puedes conocer la portada de mi libro 🤍 Te la revelo aquí:\n${CONFIG.portadaReel}`;
+  return i < 0 ? m + "\n\n" + extra : m.slice(0, i) + "\n\n" + extra + m.slice(i);
+}
+function msg0(g) {
   const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
   const abre = "Te preparé una invitación personal: ahí están todos los detalles de la noche y puedes confirmar tu asistencia 👇";
