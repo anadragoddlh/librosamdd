@@ -465,7 +465,7 @@ function panel() {
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
-  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
+  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${g.estado === "sin-respuesta" || g.estado === "espera" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="1">${S.confirm === "no-" + g.code ? "¿Confirmas? No asistirá" : "Dijo que no"}</button>` : ""}${g.estado === "no-asiste" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="0">Deshacer: no asistirá</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
@@ -661,7 +661,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -696,6 +696,12 @@ document.addEventListener("click", async e => {
     if (!ok && S.confirm !== "nover-" + t.dataset.ver) { S.confirm = "nover-" + t.dataset.ver; render(); return; }
     S.confirm = null;
     try { S.admin = await adminApi({ action: "verificar", id: t.dataset.ver, ok }); render(); toast(ok ? "Pago confirmado" : "Marcado: no llegó"); } catch (err) { toast(err.message); }
+  }
+  else if (t.dataset.noasiste) {
+    const c = t.dataset.noasiste, on = t.dataset.on === "1";
+    if (on && S.confirm !== "no-" + c) { S.confirm = "no-" + c; render(); return; }
+    S.confirm = null;
+    try { S.admin = await adminApi({ action: "noasiste", code: c, on }); render(); toast(on ? "Marcada: no asistirá" : "Listo, vuelve a sin responder"); } catch (err) { toast(err.message); }
   }
   else if (t.dataset.flex) {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;

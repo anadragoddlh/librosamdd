@@ -52,6 +52,10 @@ export default async function handler(req, res) {
       else await sb(`pedidos?id=eq.${enc(id)}&pago=eq.verificar`, { method: "PATCH", body: { pago: "no llegó" } });
     } else if (b.action === "flex") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.compra`, { method: "PATCH", body: { flex: !!b.on } });
+    } else if (b.action === "noasiste") {
+      const c = enc(clean(b.code, 80));
+      if (b.on) await sb(`invitados?code=eq.${c}&estado=in.(sin-respuesta,espera)`, { method: "PATCH", body: { estado: "no-asiste" } });
+      else await sb(`invitados?code=eq.${c}&estado=eq.no-asiste`, { method: "PATCH", body: { estado: "sin-respuesta" } });
     } else if (b.action === "liberar") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&estado=eq.confirmado`, { method: "PATCH", body: { estado: "cancelo", cupo: null } });
     } else return send(res, 400, { error: "Acción no válida" });
