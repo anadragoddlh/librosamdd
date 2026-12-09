@@ -300,14 +300,14 @@ ${CONFIG.portadaReel}
 
 ${portada}Sigo soñando con que exista la posibilidad de que me acompañes en el lanzamiento de ${libro}. Te aprecio mucho y me encantaría que estuvieras presente.
 
-Hoy es el último día para confirmar. Si puedes estar, aparta tu lugar en tu invitación 👇
+Hoy es el día para confirmar. Si puedes estar, aparta tu lugar en tu invitación 👇
 ${link}
 
 Con cariño,
 ${F}`;
     if (isReg(g)) return `Hola, ${n} ✨
 
-${portada}Te recuerdo que hoy es el último día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se genera tu pase con código QR, con el que esa noche reclamas tu ejemplar de cortesía 📖 👇
+${portada}Te recuerdo que hoy es el día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se genera tu pase con código QR, con el que esa noche reclamas tu ejemplar de cortesía 📖 👇
 ${link}
 
 Con cariño,
@@ -316,7 +316,7 @@ ${F}`;
 
 ${portada}¡Qué emoción saber que vas a estar conmigo en el lanzamiento de ${libro}! Ya cuento contigo 🤍
 
-Hoy es el último día para confirmar en tu invitación: al apartar tu ejemplar se genera tu código QR de entrada y tu cupo queda separado a tu nombre 👇
+Hoy es el día para confirmar en tu invitación: al apartar tu ejemplar se genera tu código QR de entrada y tu cupo queda separado a tu nombre 👇
 ${link}
 
 Si hoy se te complica hacer el pago, escríbeme y te espero un poquito más. Lo importante es que separes tu cupo para que puedas disfrutar la experiencia ✨
@@ -325,7 +325,7 @@ Con cariño,
 ${F}`;
     return `Hola, ${n} ✨
 
-${portada}Te recuerdo que hoy es el último día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se te genera tu código QR de entrada, se aparta tu ${isEsp(g) ? "cupo" : "ejemplar"} y ya tienes todo para vivir la experiencia esa noche 👇
+${portada}Te recuerdo que hoy es el día para confirmar tu asistencia al lanzamiento de ${libro}. Hazlo en tu invitación: ahí se te genera tu código QR de entrada, se aparta tu ${isEsp(g) ? "cupo" : "ejemplar"} y ya tienes todo para vivir la experiencia esa noche 👇
 ${link}
 
 Y si no puedes acompañarme, cuéntame igual para pasarle tu cupo a otra persona 🤍
