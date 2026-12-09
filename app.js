@@ -291,6 +291,7 @@ function msg(g) {
   const libro = `*${P.preventa.nombre}*`, cuando = `🕯️ ${E.fecha}, ${E.hora}`, donde = `📍 ${E.lugar}`;
   const abre = "Te preparé una invitación personal: ahí están todos los detalles de la noche y puedes confirmar tu asistencia 👇";
   const cupos = "Los cupos son pocos y se apartan en el orden en que se confirman en la invitación.";
+  if (g.mensaje && g.estado === "sin-respuesta") return g.mensaje.split("{link}").join(link);
   if (g.estado === "sin-respuesta" && diaLimite()) {
     const portada = CONFIG.portadaReel ? `Por fin puedes conocer la portada de mi libro 🤍 Te la revelo aquí:
 ${CONFIG.portadaReel}

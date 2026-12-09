@@ -15,6 +15,7 @@ create table if not exists invitados (
   creado timestamptz not null default now()
 );
 alter table invitados add column if not exists enviados jsonb not null default '{}';
+alter table invitados add column if not exists mensaje text; -- mensaje de invitación personalizado ({link} = su invitación)
 alter table invitados add column if not exists mas_tiempo boolean not null default false; -- dijo sí y pidió más tiempo para pagar
 alter table invitados add column if not exists equipo boolean not null default false;     -- cortesía del equipo de trabajo (catering, apoyo)
 alter table invitados add column if not exists flex boolean not null default false; -- dijo que sí por WhatsApp: recibe un mensaje más cercano el día límite
