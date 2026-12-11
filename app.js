@@ -455,13 +455,14 @@ function mapa(all) {
   all.forEach(g => { const k = catMapa(g); if (k) by[k].push(g); });
   const seat = (k, g, pend) => `<i class="ms ${k}${pend ? " pend" : ""}" title="${esc(g.nombre)}"></i>`;
   const cort = [...by.eq, ...by.fam].sort((a, b) => (b.estado === "confirmado") - (a.estado === "confirmado"));
+  const cortOver = cort.slice(10); cort.length = Math.min(cort.length, 10);
   const cortSeats = cort.map(g => seat(esCort(g) && g.equipo ? "eq" : "fam", g, g.estado !== "confirmado")).join("") + Array.from({ length: Math.max(0, 10 - cort.length) }, () => `<i class="ms"></i>`).join("");
-  const venta = [...by.pg, ...by.ok, ...by.mt, ...by.si, ...by.ne, ...by.sr];
-  const ventaSeats = venta.slice(0, E.cupos).map(g => seat(catMapa(g), g)).join("") + Array.from({ length: Math.max(0, E.cupos - venta.length) }, () => `<i class="ms"></i>`).join("");
+  const venta = [...by.pg, ...by.ok, ...cortOver, ...by.mt, ...by.si, ...by.ne, ...by.sr];
+  const ventaSeats = venta.slice(0, E.cupos).map(g => seat(catMapa(g), g, esCort(g) && g.estado !== "confirmado")).join("") + Array.from({ length: Math.max(0, E.cupos - venta.length) }, () => `<i class="ms"></i>`).join("");
   const extra = venta.slice(E.cupos);
   const libres = Math.max(0, E.cupos - venta.length);
   return `<div class="mapa">
-  <div class="mrow"><span class="small">Cortesía · ${by.eq.length + by.fam.length}/10</span><div class="mseats">${cortSeats}</div></div>
+  <div class="mrow"><span class="small">Cortesía · ${cort.length}/10</span><div class="mseats">${cortSeats}</div></div>
   <div class="mrow"><span class="small">Venta · ${Math.min(venta.length, E.cupos)}/${E.cupos}</span><div class="mseats">${ventaSeats}</div>
   ${extra.length ? `<div class="mseats over">${extra.map(g => seat(catMapa(g), g)).join("")}</div><p class="hint">Si todos confirman, te faltarían ${extra.length === 1 ? "1 cupo" : extra.length + " cupos"}: ${extra.map(g => esc(g.nombre)).join(", ")}.</p>` : `<p class="small" style="margin-top:6px">${libres === 1 ? "1 cupo libre" : libres + " cupos libres"} aunque todos confirmen.</p>`}</div>
   <div class="mleg">${MAPA.filter(([k]) => by[k].length).map(([k, t]) => `<div><i class="ms ${k}"></i><div><b>${t} · ${by[k].length}</b><span class="small">${by[k].map(g => esc(g.nombre.split(" · ")[0]) + (esCort(g) && g.estado !== "confirmado" ? " (sin confirmar)" : "")).join(", ")}</span></div></div>`).join("")}</div>
