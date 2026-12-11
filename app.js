@@ -465,6 +465,19 @@ function mapa(all) {
   <div class="mleg">${MAPA.filter(([k]) => by[k].length).map(([k, t]) => `<div><i class="ms ${k}"></i><div><b>${t} · ${by[k].length}</b><span class="small">${by[k].map(g => esc(g.nombre.split(" · ")[0]) + (esCort(g) && g.estado !== "confirmado" ? " (sin confirmar)" : "")).join(", ")}</span></div></div>`).join("")}</div>
  </div>`;
 }
+const FILTROS = {
+  "todos": ["Todos", () => true],
+  "confirmado": ["Confirmados", g => g.estado === "confirmado"],
+  "sipago": ["Dijeron sí, falta confirmar", g => g.estado === "sin-respuesta" && (g.flex || g.mas_tiempo)],
+  "sinr": ["Sin responder", g => g.estado === "sin-respuesta" && !g.flex && !g.mas_tiempo],
+  "noenv": ["Invitación sin enviar", g => g.estado === "sin-respuesta" && !(g.enviados || {}).invitacion],
+  "espera": ["Lista de espera", g => g.estado === "espera"],
+  "no": ["No asistirán", g => g.estado === "no-asiste" || g.estado === "cancelo"]
+};
+function filtros(all) {
+  const f = FILTROS[S.filtro] ? S.filtro : "todos";
+  return `<div class="fchips" role="group" aria-label="Filtrar invitados por situación">${Object.entries(FILTROS).map(([k, [t, fn]]) => { const n = all.filter(fn).length; return k !== "todos" && !n ? "" : `<button type="button" class="fchip ${k === f ? "on" : ""}" data-filtro="${k}" aria-pressed="${k === f}">${t} <span class="num">${n}</span></button>`; }).join("")}</div>`;
+}
 function panel() {
   if (!S.admin) return `<div class="w panel"><form class="form login" id="login" novalidate><h2>Mi panel</h2>
     <div class="f"><label for="p-p">Contraseña</label><input id="p-p" name="pass" type="password" autocomplete="current-password"></div>
@@ -509,7 +522,8 @@ function panel() {
  </form>
  <p class="err" id="n-err" hidden></p>
  ${l > 0 && esp.length ? `<p class="hint" style="margin-top:14px">Hay ${l === 1 ? "1 cupo libre" : l + " cupos libres"} y ${esp.length === 1 ? "1 persona" : esp.length + " personas"} en espera. Envíale el mensaje a ${esc(esp[0].nombre)}.</p>` : ""}
- ${all.length ? `<div class="glist">${all.map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
+ ${all.length ? filtros(all) : ""}
+ ${all.length ? `<div class="glist">${all.filter(FILTROS[S.filtro] ? FILTROS[S.filtro][1] : () => true).map(g => { const [lab, c] = g.estado === "sin-respuesta" && pasoLimite() ? ["No respondió", "no"] : LABEL[g.estado] || [g.estado, "no"]; const m = msg(g), w = m && wa(g.celular, m); return `<div class="gcard">
   <div class="ghead"><div><b>${esc(g.nombre)}</b>${isSim(g) ? ` <span class="chip list">Simbólica</span>` : esCort(g) ? ` <span class="chip list">Cortesía</span>` : g.tipo === "libre" ? ` <span class="chip list">Sin compra</span>` : ""}${g.flex && g.tipo === "compra" ? ` <span class="chip list">Dijo sí por WhatsApp</span>` : ""}<div class="small">${esc(g.celular)}${g.correo ? " · " + esc(g.correo) : ""}</div></div>
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
@@ -714,7 +728,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -732,6 +746,7 @@ document.addEventListener("click", async e => {
     else if (a === "pre-cancelar") { S.confirm = "cancelar"; render(); }
     else await accionInv(a, null, t);
   }
+  else if (t.hasAttribute("data-filtro")) { S.filtro = t.dataset.filtro; render(); }
   else if (t.hasAttribute("data-reload")) cargarPanel();
   else if (t.hasAttribute("data-logout")) { S.pass = ""; S.admin = null; try { sessionStorage.removeItem("panel"); } catch (x) {} render(); }
   else if (t.dataset.copy || t.dataset.copyr) {

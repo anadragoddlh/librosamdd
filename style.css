@@ -269,3 +269,9 @@ footer .tbd{color:#e6d3b0}
 .libcard b{font-family:var(--display);font-size:1.25rem;font-weight:500;color:var(--sepia);line-height:1.1}
 .libcard s{opacity:.6;margin-right:4px}
 .libcard .btn{grid-column:1/-1;width:100%;margin:2px 0 0}
+
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.fchip{font:inherit;font-size:.85rem;padding:6px 12px;border-radius:99px;border:1px solid #d9d2c7;background:#fff;color:inherit;cursor:pointer}
+.fchip .num{opacity:.6;margin-left:4px}
+.fchip.on{background:#6f655b;border-color:#6f655b;color:#fff}
+.fchip.on .num{opacity:.85}
