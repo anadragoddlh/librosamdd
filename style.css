@@ -277,5 +277,6 @@ footer .tbd{color:#e6d3b0}
 .fchip.on{background:#6f655b;border-color:#6f655b;color:#fff}
 .fchip.on .num{opacity:.85}
 
-.kpis .kpay{background:#111;color:#fff;border-color:#111}
+.kpis .kpay{background:#111;color:#fff;padding:10px 14px;border-radius:8px}
+.kpis .kpay b{color:#fff}
 .kpis .kpay span{color:#ddd}
