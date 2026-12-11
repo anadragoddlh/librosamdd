@@ -55,7 +55,12 @@ export default async function handler(req, res) {
     } else if (b.action === "marca") {
       if (b.campo === "libro") {
         // Cortesía con libro: el invitado recibe un código para reclamar su ejemplar.
-        await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.especial`, { method: "PATCH", body: { libro: b.on ? "regalo" : "" } });
+        await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=in.(especial,libre)`, { method: "PATCH", body: { libro: b.on ? "regalo" : "" } });
+        return send(res, 200, await todo());
+      }
+      if (b.campo === "cortesia") {
+        // Invitado "sin compra" que pasa a cortesía familia: libera su cupo de venta.
+        await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.libre`, { method: "PATCH", body: { tipo: "especial", equipo: false, cupo: null } });
         return send(res, 200, await todo());
       }
       const campo = { tiempo: "mas_tiempo", equipo: "equipo" }[b.campo];
