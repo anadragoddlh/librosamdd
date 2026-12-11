@@ -251,7 +251,8 @@ footer .tbd{color:#e6d3b0}
 .mseats.over{margin-top:6px}
 .mseats.over .ms{outline:2px solid var(--bad);outline-offset:1px}
 .ms{display:block;aspect-ratio:1;border-radius:50% 50% 6px 6px;background:var(--paper);border:1px dashed var(--fog);width:100%}
-.ms.ok{background:#2b2724;border:1px solid #2b2724}
+.ms.pg{background:#111;border:1px solid #111}
+.ms.ok{background:#9db59f;border:1px solid #9db59f}
 .ms.si{background:#b3ada6;border:1px solid #b3ada6}
 .ms.mt{background:#8f73b8;border:1px solid #8f73b8}
 .ms.ne{background:#6d93b5;border:1px solid #6d93b5}
@@ -275,3 +276,6 @@ footer .tbd{color:#e6d3b0}
 .fchip .num{opacity:.6;margin-left:4px}
 .fchip.on{background:#6f655b;border-color:#6f655b;color:#fff}
 .fchip.on .num{opacity:.85}
+
+.kpis .kpay{background:#111;color:#fff;border-color:#111}
+.kpis .kpay span{color:#ddd}

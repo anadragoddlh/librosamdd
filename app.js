@@ -437,13 +437,14 @@ ${F}`;
 
 // ---------- panel ----------
 const MAPA = [
-  ["ok", "Confirmados"], ["si", "Dijeron sí, sin confirmar"], ["mt", "Pidieron más tiempo"],
+  ["pg", "Confirmados que pagaron"], ["ok", "Confirmados sin pago"], ["si", "Dijeron sí, sin confirmar"], ["mt", "Pidieron más tiempo"],
   ["ne", "Sin enviar invitación"], ["sr", "Enviada, sin respuesta"], ["eq", "Cortesía · equipo"], ["fam", "Cortesía · familia"]
 ];
+const pagado = g => g.estado === "confirmado" && !esCort(g) && (g.tipo === "compra" || g.tipo === "simbolica" || libroPagado(g));
 function catMapa(g) {
   if (g.estado === "no-asiste" || g.estado === "cancelo") return null;
   if (esCort(g)) return g.equipo ? "eq" : "fam";
-  if (g.estado === "confirmado") return "ok";
+  if (g.estado === "confirmado") return pagado(g) ? "pg" : "ok";
   if (g.mas_tiempo) return "mt";
   if (g.flex) return "si";
   if (!(g.enviados || {}).invitacion) return "ne";
@@ -455,7 +456,7 @@ function mapa(all) {
   const seat = (k, g, pend) => `<i class="ms ${k}${pend ? " pend" : ""}" title="${esc(g.nombre)}"></i>`;
   const cort = [...by.eq, ...by.fam].sort((a, b) => (b.estado === "confirmado") - (a.estado === "confirmado"));
   const cortSeats = cort.map(g => seat(esCort(g) && g.equipo ? "eq" : "fam", g, g.estado !== "confirmado")).join("") + Array.from({ length: Math.max(0, 10 - cort.length) }, () => `<i class="ms"></i>`).join("");
-  const venta = [...by.ok, ...by.mt, ...by.si, ...by.ne, ...by.sr];
+  const venta = [...by.pg, ...by.ok, ...by.mt, ...by.si, ...by.ne, ...by.sr];
   const ventaSeats = venta.slice(0, E.cupos).map(g => seat(catMapa(g), g)).join("") + Array.from({ length: Math.max(0, E.cupos - venta.length) }, () => `<i class="ms"></i>`).join("");
   const extra = venta.slice(E.cupos);
   const libres = Math.max(0, E.cupos - venta.length);
@@ -504,6 +505,7 @@ function panel() {
   <div><b>${pend}</b><span>Por despachar</span></div>
   <div><b>${conf + confEsp}/${E.cupos + (E.cortesias || 0)}</b><span>Asistentes confirmados (total)</span></div>
   <div><b>${conf}/${E.cupos}</b><span>Cupos de venta ocupados</span></div>
+  <div class="kpay"><b>${invitados.filter(pagado).length}/${E.cupos}</b><span>Pagados</span></div>
   <div><b>${confVenta}</b><span>Confirmados con compra</span></div>
   <div><b>${confLibre}</b><span>Confirmados sin compra</span></div>
   <div><b>${confEsp}/${E.cortesias || totEsp}</b><span>Confirmados de cortesía${E.cortesias ? ` · ${totEsp} invitados` : ""}</span></div>
