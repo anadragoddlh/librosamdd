@@ -20,7 +20,9 @@ export const CONFIG = {
     fecha: "Lunes 14 de diciembre", hora: "6:30 p. m.",
     lugar: "Biblioteca Piloto del Caribe, Plaza de la Aduana",
     direccion: "Vía 40 # 36-135, Edificio de la Aduana, Barranquilla",
-    cupos: 30,
+    cupos: 40,          // cupos reales de venta (los controla el panel)
+    cuposVisibles: 30,  // lo que ven los invitados en la invitación
+    cortesias: 10,      // cupos de cortesía
     vestimenta: "plateado, crema y negro",
     limite: "martes 8 de diciembre", limiteISO: "2026-12-08", reconfirmar: "sábado 12 de diciembre", vispera: "domingo 13 de diciembre"
   },

@@ -198,8 +198,9 @@ function gcal() {
 function invitacion() {
   const g = S.guest, info = S.info;
   if (!g) return `<div class="invite light"><div class="w"><div class="card"><span class="eyebrow">Invitación</span><h1>${S.info === false ? "No encontramos esta invitación" : "Cargando…"}</h1>${S.info === false ? `<p style="margin-top:16px">Revisa el enlace que te llegó.</p>` : ""}</div></div></div>`;
-  const l = esCort(g) ? 1 : info.libres, oc = E.cupos - info.libres;
-  const seats = Array.from({ length: E.cupos }, (_, i) => `<div class="seat ${i < oc ? "t" : ""}"></div>`).join("");
+  const V = E.cuposVisibles || E.cupos, l = esCort(g) ? 1 : info.libres, conf = E.cupos - info.libres;
+  const oc = Math.min(V, conf), lV = Math.max(0, V - conf);
+  const seats = Array.from({ length: V }, (_, i) => `<div class="seat ${i < oc ? "t" : ""}"></div>`).join("");
   return `<div class="invite light"><div class="w">
   <div class="card"><img class="orn" src="/img/limon.png" alt="">
    <p class="for">Para <b>${esc(g.nombre)}</b></p>
@@ -208,8 +209,8 @@ function invitacion() {
    <div class="when"><b>${E.fecha}, ${E.hora}</b><span>${esc(E.lugar)}</span><span class="small">${esc(E.direccion)}</span><span>Válida para 1 persona</span></div>
    <div class="dress"><span class="eyebrow">Código de vestimenta sugerido</span><div class="sw"><i style="background:linear-gradient(135deg,#e9ecef,#a9b0b6 55%,#eef0f2)"></i><i style="background:#efe6d2"></i><i style="background:#1f1d1b"></i></div><span>Plateado, crema y negro</span></div>
    <p class="rsvpby">Confirma antes del ${E.limite}</p>
-   ${esCort(g) ? "" : `<div class="seats" role="img" aria-label="${oc} de ${E.cupos} cupos confirmados">${seats}</div>
-   <p class="left num">${l === 0 ? `Los ${E.cupos} cupos están confirmados` : l === 1 ? "Queda 1 cupo" : `Quedan ${l} de ${E.cupos} cupos`}</p>`}
+   ${esCort(g) ? "" : `<div class="seats" role="img" aria-label="${oc} de ${V} cupos confirmados">${seats}</div>
+   <p class="left num">${l === 0 ? `Los ${V} cupos están confirmados` : lV === 0 ? "Últimos cupos disponibles" : lV === 1 ? "Queda 1 cupo" : `Quedan ${lV} de ${V} cupos`}</p>`}
   </div>
   ${tarjeta(g, l)}
  </div></div>${apoyos()}`;
@@ -265,7 +266,7 @@ function tarjeta(g, l) {
   if (S.info && S.info.verificando && g.estado !== "confirmado") return verif(S.info.verificando);
   if (l === 0) {
     if (g.estado === "espera") return `<div class="form done"><span class="eyebrow">Lista de espera</span><h2>Eres el número ${S.info.posicion || 1} de la lista</h2><p>Si alguien libera su cupo, te escribimos para que confirmes.</p></div>`;
-    return `<div class="form done"><h2>Los ${E.cupos} cupos se llenaron</h2><p>Puedes quedar en la lista de espera. Si alguien no puede ir, te avisamos.</p>
+    return `<div class="form done"><h2>Los ${E.cuposVisibles || E.cupos} cupos se llenaron</h2><p>Puedes quedar en la lista de espera. Si alguien no puede ir, te avisamos.</p>
    <button class="btn" data-rsvp="espera">Anotarme en la lista de espera</button><button class="btn alt" data-rsvp="no">No podré ir</button></div>`;
   }
   if (S.flow !== "si") return `<div class="form done">${g.estado === "espera" ? `<span class="eyebrow">Se liberó un cupo</span>` : ""}<h2>¿Asistirás?</h2>
@@ -280,7 +281,7 @@ function tarjeta(g, l) {
    ${CHK}<p class="err" id="r-err" hidden></p>
    <button class="btn pink" id="r-go">${isApa(g) ? (S.conLibro ? "Confirmar y reservar mi libro" : "Confirmar mi asistencia") : isEsp(g) ? "Confirmar mi asistencia" : "Pagar y confirmar"}</button>
    <button type="button" class="btn alt" data-rsvp="volver">Volver</button>
-   <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cupos} cupos`}.</p></form>`;
+   <p class="note">Al confirmar te comprometes a asistir${esCort(g) ? "" : `: son solo ${E.cuposVisibles || E.cupos} cupos`}.</p></form>`;
 }
 function recordar(g) {
   const n = first(g), link = location.origin + "/i/" + g.code, F = CONFIG.firma || "Ana María";
@@ -501,10 +502,11 @@ function panel() {
  <div class="kpis num">
   <div><b>${cop(ventas)}</b><span>Ventas</span></div>
   <div><b>${pend}</b><span>Por despachar</span></div>
+  <div><b>${conf + confEsp}/${E.cupos + (E.cortesias || 0)}</b><span>Asistentes confirmados (total)</span></div>
   <div><b>${conf}/${E.cupos}</b><span>Cupos de venta ocupados</span></div>
   <div><b>${confVenta}</b><span>Confirmados con compra</span></div>
   <div><b>${confLibre}</b><span>Confirmados sin compra</span></div>
-  <div><b>${confEsp}/${totEsp}</b><span>Confirmados de cortesía</span></div>
+  <div><b>${confEsp}/${E.cortesias || totEsp}</b><span>Confirmados de cortesía${E.cortesias ? ` · ${totEsp} invitados` : ""}</span></div>
   <div><b>${noVan}</b><span>No asistirán</span></div>
   <div><b>${sinr}</b><span>Invitados sin responder</span></div>
   <div><b>${porEnviar}</b><span>Mensajes por enviar</span></div>
