@@ -53,6 +53,11 @@ export default async function handler(req, res) {
     } else if (b.action === "flex") {
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.compra`, { method: "PATCH", body: { flex: !!b.on } });
     } else if (b.action === "marca") {
+      if (b.campo === "libro") {
+        // Cortesía con libro: el invitado recibe un código para reclamar su ejemplar.
+        await sb(`invitados?code=eq.${enc(clean(b.code, 80))}&tipo=eq.especial`, { method: "PATCH", body: { libro: b.on ? "regalo" : "" } });
+        return send(res, 200, await todo());
+      }
       const campo = { tiempo: "mas_tiempo", equipo: "equipo" }[b.campo];
       if (!campo) return send(res, 400, { error: "Marca no válida" });
       await sb(`invitados?code=eq.${enc(clean(b.code, 80))}`, { method: "PATCH", body: { [campo]: !!b.on } });
