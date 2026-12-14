@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { CONFIG, sb, send, readJson, clean, enc, adminOk, finalizar } from "./_lib.js";
+import { CONFIG, sb, rpc, send, readJson, clean, enc, adminOk, finalizar } from "./_lib.js";
 
 const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
 const slug = s => (s || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "inv";
@@ -70,11 +70,19 @@ export default async function handler(req, res) {
       const c = enc(clean(b.code, 80));
       if (b.on) await sb(`invitados?code=eq.${c}&estado=in.(sin-respuesta,espera)`, { method: "PATCH", body: { estado: "no-asiste" } });
       else await sb(`invitados?code=eq.${c}&estado=eq.no-asiste`, { method: "PATCH", body: { estado: "sin-respuesta" } });
+    } else if (b.action === "asistira") {
+      // Ya pagó su libro (p. ej. para recoger) y ahora sí va: toma cupo sin cobrarle de nuevo.
+      const code = clean(b.code, 80);
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=in.(compra,simbolica)&estado=in.(sin-respuesta,espera,no-asiste)&select=*`);
+      if (!g || !g.libro) return send(res, 400, { error: "Esta invitación no tiene un libro pagado." });
+      const n = await rpc("tomar_puesto", { p_code: code, p_max: CONFIG.evento.cupos });
+      if (!n) return send(res, 409, { error: "Ya no hay cupos de venta." });
+      await sb(`pedidos?invitado=eq.${enc(code)}&tipo=eq.recoger&pago=eq.aprobado`, { method: "PATCH", body: { tipo: "evento", estado: "Recoge en el evento", ciudad: "Lanzamiento", direccion: "Recoge en el evento", cupo: n, nota: "Puesto " + n } });
     } else if (b.action === "pagofuera") {
       // Pagó por Nequi o transferencia fuera de la página: se registra el pedido y se le asigna su cupo.
       const code = clean(b.code, 80);
-      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=eq.compra&estado=in.(sin-respuesta,espera,no-asiste)&select=*`);
-      if (!g) return send(res, 400, { error: "Esta invitación no se puede confirmar así." });
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=in.(compra,simbolica)&estado=in.(sin-respuesta,espera,no-asiste)&select=*`);
+      if (!g || g.libro) return send(res, 400, { error: "Esta invitación no se puede confirmar así." });
       const id = "AD-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
       await sb("pedidos", { method: "POST", body: { id, pago: "verificar", tipo: "evento", invitado: g.code, nombre: g.nombre, correo: g.correo || "", celular: g.celular || "",
         items: [{ id: "preventa", q: 1 }], envio: 0, total: CONFIG.productos.preventa.precio, estado: "Recoge en el evento", ciudad: "Lanzamiento", direccion: "Recoge en el evento" }, prefer: "return=minimal" });
