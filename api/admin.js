@@ -70,6 +70,15 @@ export default async function handler(req, res) {
       const c = enc(clean(b.code, 80));
       if (b.on) await sb(`invitados?code=eq.${c}&estado=in.(sin-respuesta,espera)`, { method: "PATCH", body: { estado: "no-asiste" } });
       else await sb(`invitados?code=eq.${c}&estado=eq.no-asiste`, { method: "PATCH", body: { estado: "sin-respuesta" } });
+    } else if (b.action === "pagolibro") {
+      // Invitado "sin compra" que pagó su libro por fuera: se registra la venta y su libro deja de ser cortesía.
+      const code = clean(b.code, 80);
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=eq.libre&select=*`);
+      if (!g) return send(res, 400, { error: "Esta invitación no se puede marcar así." });
+      const id = "AD-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(2).toString("hex").toUpperCase();
+      await sb("pedidos", { method: "POST", body: { id, pago: "verificar", tipo: "apartar", invitado: g.code, nombre: g.nombre, correo: g.correo || "", celular: g.celular || "",
+        items: [{ id: "preventa", q: 1 }], envio: 0, total: CONFIG.productos.preventa.precio, estado: "Recoge en el evento", ciudad: "Lanzamiento", direccion: "Recoge en el evento" }, prefer: "return=minimal" });
+      await finalizar(id, "fuera-del-sitio");
     } else if (b.action === "asistira") {
       // Ya pagó su libro (p. ej. para recoger) y ahora sí va: toma cupo sin cobrarle de nuevo.
       const code = clean(b.code, 80);
