@@ -481,6 +481,42 @@ function filtros(all) {
   const f = FILTROS[S.filtro] ? S.filtro : "todos";
   return `<div class="fchips" role="group" aria-label="Filtrar invitados por situación">${Object.entries(FILTROS).map(([k, [t, fn]]) => { const n = all.filter(fn).length; return k !== "todos" && !n ? "" : `<button type="button" class="fchip ${k === f ? "on" : ""}" data-filtro="${k}" aria-pressed="${k === f}">${t} <span class="num">${n}</span></button>`; }).join("")}</div>`;
 }
+// --- Pase en imagen (PNG) para compartir por WhatsApp con su texto ---
+const conLibro = g => g.tipo === "compra" || g.tipo === "simbolica" || isReg(g) || libroPagado(g);
+const nombrePase = g => String(g.nombre || "").split(" · ")[0].trim();
+const textoPase = g => `¡Hola, ${nombrePase(g).split(" ")[0]}! 🤍 Gracias por confirmar, me alegra mucho tenerte esta noche. Te dejo tu pase para la entrada${conLibro(g) ? " y reclamar tu libro" : ""}. Nos vemos a las ${E.hora} ✨`;
+let candImg;
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function pasePng(g) {
+  await document.fonts.load('italic 58px "Cormorant Garamond"').catch(() => {}); await document.fonts.load('60px "Cormorant Garamond"').catch(() => {}); await document.fonts.load('30px Jost').catch(() => {});
+  candImg = candImg || await loadImg("/img/candelabro.png").catch(() => null);
+  const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  x.fillStyle = "#fbfaf7"; x.fillRect(0, 0, W, H); x.textAlign = "center"; x.textBaseline = "top";
+  if (candImg) { const h = 190, w = candImg.width * h / candImg.height; x.drawImage(candImg, (W - w) / 2, 80, w, h); }
+  x.fillStyle = "#6f665e"; x.font = 'italic 500 64px "Cormorant Garamond", Georgia, serif'; x.fillText("De: Anónimo, Para: Hipotético", W / 2, 300);
+  x.fillStyle = "#7b746d"; x.font = '500 24px Jost, sans-serif'; x.fillText("LANZAMIENTO · TU PASE DE ENTRADA", W / 2, 385);
+  let fs = 66; const n = nombrePase(g); do { x.font = `500 ${fs}px "Cormorant Garamond", Georgia, serif`; fs -= 4; } while (x.measureText(n).width > 900 && fs > 30);
+  x.fillStyle = "#3d3834"; x.fillText(n, W / 2, 425);
+  const q = window.qrcode(0, "M"); q.addData(location.origin + "/i/" + g.code); q.make();
+  const m = q.getModuleCount(), S = 440, cs = S / m, qx = (W - S) / 2, qy = 540;
+  x.fillStyle = "#fff"; x.strokeStyle = "#c6cfd6"; x.lineWidth = 2; x.beginPath(); x.roundRect(qx - 26, qy - 26, S + 52, S + 52, 18); x.fill(); x.stroke();
+  x.fillStyle = "#3d3834"; for (let r = 0; r < m; r++) for (let k = 0; k < m; k++) if (q.isDark(r, k)) x.fillRect(Math.floor(qx + k * cs), Math.floor(qy + r * cs), Math.ceil(cs), Math.ceil(cs));
+  let y = 1045;
+  if (conLibro(g)) { x.fillStyle = "#6f665e"; x.font = 'italic 500 42px "Cormorant Garamond", Georgia, serif'; x.fillText("Tu ejemplar te espera esta noche", W / 2, y); y += 70; } else y += 20;
+  x.fillStyle = "#3d3834"; x.font = '400 30px Jost, sans-serif'; x.fillText(`${E.fecha} · ${E.hora}`, W / 2, y);
+  x.fillStyle = "#7b746d"; x.font = '400 26px Jost, sans-serif'; x.fillText(E.lugar, W / 2, y + 46);
+  return new Promise(ok => c.toBlob(ok, "image/png"));
+}
+async function compartirPase(g) {
+  const blob = await pasePng(g), name = "Pase " + nombrePase(g) + ".png", text = textoPase(g);
+  const file = new File([blob], name, { type: "image/png" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], text }); return "share"; } catch (e) { if (e.name === "AbortError") return "cancel"; }
+  }
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); } catch (e) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); }
+  const w = wa(g.celular, text); if (w) window.open(w, "_blank", "noopener");
+  return "copy";
+}
 function panel() {
   if (!S.admin) return `<div class="w panel"><form class="form login" id="login" novalidate><h2>Mi panel</h2>
     <div class="f"><label for="p-p">Contraseña</label><input id="p-p" name="pass" type="password" autocomplete="current-password"></div>
@@ -533,7 +569,7 @@ function panel() {
   <div style="text-align:right"><span class="chip ${c}">${lab}</span>${g.estado === "confirmado" && g.reconfirmado ? `<div class="small">Reconfirmó</div>` : ""}</div></div>
   <div class="small">${isReg(g) ? `Libro de cortesía · código ${codLibro(g)}` : g.tipo === "libre" && g.libro === "sinoferta" ? "Sin compra" : isApa(g) ? "Sin compra · puede apartar libro" : libroPagado(g) ? esc(g.libro) : isEsp(g) ? "Sin compra" : esc(g.libro || "Sin libro todavía")}</div>
   ${m ? `<label class="sent ${enviado(g) ? "on" : ""}"><input type="checkbox" data-sent="${esc(g.code)}" ${enviado(g) ? "checked" : ""}><span>${enviado(g) ? KLAB[KIND(g)] : "Marcar: " + KLAB[KIND(g)].toLowerCase()}</span></label>` : ""}
-  <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${!esCort(g) && g.estado !== "confirmado" && g.estado !== "no-asiste" && g.estado !== "cancelo" ? `<button class="lnk" data-marca="tiempo" data-code="${esc(g.code)}" data-on="${g.mas_tiempo ? 0 : 1}">${g.mas_tiempo ? "Quitar: pidió más tiempo" : "Pidió más tiempo"}</button>` : ""}${esCort(g) ? `<button class="lnk" data-marca="equipo" data-code="${esc(g.code)}" data-on="${g.equipo ? 0 : 1}">${g.equipo ? "Pasar a cortesía familia" : "Pasar a cortesía equipo"}</button><button class="lnk" data-marca="libro" data-code="${esc(g.code)}" data-on="${isReg(g) ? 0 : 1}">${isReg(g) ? "Quitar libro de cortesía" : "Darle libro con código"}</button>` : ""}${g.tipo === "libre" && !libroPagado(g) ? `<button class="lnk" data-pagolibro="${esc(g.code)}">${S.confirm === "pl-" + g.code ? "¿Confirmas que pagó $55.000?" : "Pagó su libro por fuera"}</button>` : ""}${g.tipo === "libre" ? `<button class="lnk" data-marca="cortesia" data-code="${esc(g.code)}" data-on="1">Pasar a cortesía familia</button><button class="lnk" data-marca="libro" data-code="${esc(g.code)}" data-on="${isReg(g) ? 0 : 1}">${isReg(g) ? "Quitar libro de cortesía" : "Darle libro con código"}</button>` : ""}${["compra", "simbolica"].includes(g.tipo) && ["sin-respuesta", "espera", "no-asiste"].includes(g.estado) ? (g.libro ? `<button class="lnk" data-asistira="${esc(g.code)}">${S.confirm === "as-" + g.code ? "¿Confirmas que va al evento?" : "Ya pagó su libro: confirmar que va"}</button>` : `<button class="lnk" data-pagofuera="${esc(g.code)}">${S.confirm === "pf-" + g.code ? "¿Confirmas que pagó $55.000?" : "Pagó por fuera: confirmar"}</button>`) : ""}${g.estado === "sin-respuesta" || g.estado === "espera" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="1">${S.confirm === "no-" + g.code ? "¿Confirmas? No asistirá" : "Dijo que no"}</button>` : ""}${g.estado === "no-asiste" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="0">Deshacer: no asistirá</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
+  <div class="gbtns">${g.estado === "confirmado" ? `<button class="btn wa" data-pase="${esc(g.code)}">Compartir pase</button>` : ""}${w ? `<a class="btn ${g.estado === "confirmado" ? "alt" : "wa"}" href="${w}" target="_blank" rel="noopener">Abrir WhatsApp</a>` : ""}${m ? `<button class="btn alt" data-copy="${esc(g.code)}">Copiar mensaje</button>` : ""}${g.estado === "sin-respuesta" && (g.enviados || {}).invitacion && !diaLimite() ? (wa(g.celular, recordar(g)) ? `<a class="btn alt" href="${wa(g.celular, recordar(g))}" target="_blank" rel="noopener">Recordar que confirme</a>` : `<button class="btn alt" data-copyr="${esc(g.code)}">Copiar recordatorio</button>`) : ""}<a class="btn alt" href="/i/${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Ver invitación</a>${g.tipo === "compra" && g.estado === "sin-respuesta" ? `<button class="lnk" data-flex="${esc(g.code)}">${g.flex ? "Quitar: dijo sí por WhatsApp" : "Dijo sí por WhatsApp"}</button>` : ""}${!esCort(g) && g.estado !== "confirmado" && g.estado !== "no-asiste" && g.estado !== "cancelo" ? `<button class="lnk" data-marca="tiempo" data-code="${esc(g.code)}" data-on="${g.mas_tiempo ? 0 : 1}">${g.mas_tiempo ? "Quitar: pidió más tiempo" : "Pidió más tiempo"}</button>` : ""}${esCort(g) ? `<button class="lnk" data-marca="equipo" data-code="${esc(g.code)}" data-on="${g.equipo ? 0 : 1}">${g.equipo ? "Pasar a cortesía familia" : "Pasar a cortesía equipo"}</button><button class="lnk" data-marca="libro" data-code="${esc(g.code)}" data-on="${isReg(g) ? 0 : 1}">${isReg(g) ? "Quitar libro de cortesía" : "Darle libro con código"}</button>` : ""}${g.tipo === "libre" && !libroPagado(g) ? `<button class="lnk" data-pagolibro="${esc(g.code)}">${S.confirm === "pl-" + g.code ? "¿Confirmas que pagó $55.000?" : "Pagó su libro por fuera"}</button>` : ""}${g.tipo === "libre" ? `<button class="lnk" data-marca="cortesia" data-code="${esc(g.code)}" data-on="1">Pasar a cortesía familia</button><button class="lnk" data-marca="libro" data-code="${esc(g.code)}" data-on="${isReg(g) ? 0 : 1}">${isReg(g) ? "Quitar libro de cortesía" : "Darle libro con código"}</button>` : ""}${["compra", "simbolica"].includes(g.tipo) && ["sin-respuesta", "espera", "no-asiste"].includes(g.estado) ? (g.libro ? `<button class="lnk" data-asistira="${esc(g.code)}">${S.confirm === "as-" + g.code ? "¿Confirmas que va al evento?" : "Ya pagó su libro: confirmar que va"}</button>` : `<button class="lnk" data-pagofuera="${esc(g.code)}">${S.confirm === "pf-" + g.code ? "¿Confirmas que pagó $55.000?" : "Pagó por fuera: confirmar"}</button>`) : ""}${g.estado === "sin-respuesta" || g.estado === "espera" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="1">${S.confirm === "no-" + g.code ? "¿Confirmas? No asistirá" : "Dijo que no"}</button>` : ""}${g.estado === "no-asiste" ? `<button class="lnk" data-noasiste="${esc(g.code)}" data-on="0">Deshacer: no asistirá</button>` : ""}${g.estado === "confirmado" ? `<button class="lnk" data-free="${esc(g.code)}">${S.confirm === g.code ? "¿Confirmas? Liberar" : "Liberar cupo"}</button>` : ""}</div>
  </div>`; }).join("")}</div>` : `<p class="empty">Crea tu primera invitación con el nombre y el celular de la persona.</p>`}
 
  <h2>Recordatorios</h2>
@@ -733,7 +769,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -782,6 +818,10 @@ document.addEventListener("click", async e => {
   else if (t.dataset.flex) {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;
     try { S.admin = await adminApi({ action: "flex", code: g.code, on: !g.flex }); render(); toast(g.flex ? "Listo" : "Marcada: dijo sí por WhatsApp"); } catch (err) { toast(err.message); }
+  }
+  else if (t.dataset.pase) {
+    const g = (S.admin?.invitados || []).find(x => x.code === t.dataset.pase); if (!g) return;
+    try { const r = await compartirPase(g); if (r === "copy") toast("Pase copiado: pégalo en el chat de WhatsApp que se abrió"); } catch (err) { toast("No se pudo crear el pase"); }
   }
   else if (t.dataset.anular) {
     const c = t.dataset.anular;
