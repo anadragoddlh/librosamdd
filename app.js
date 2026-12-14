@@ -507,6 +507,7 @@ async function pasePng(g) {
   x.fillStyle = "#7b746d"; x.font = '400 26px Jost, sans-serif'; x.fillText(E.lugar, W / 2, y + 46);
   return new Promise(ok => c.toBlob(ok, "image/png"));
 }
+window.pasePng = pasePng;
 async function compartirPase(g) {
   const blob = await pasePng(g), name = "Pase " + nombrePase(g) + ".png", text = textoPase(g);
   const file = new File([blob], name, { type: "image/png" });
