@@ -550,7 +550,7 @@ function panel() {
  <td>${esc(o.direccion)}<div class="small">${esc(o.ciudad)}</div></td>
  <td>${(o.items || []).map(i => `${i.q} × ${esc(P[i.id]?.nombre || i.id)}`).join("<br>")}${o.regalo ? `<div class="small">Regalo para ${esc(o.regalo.para || "—")}${o.regalo.tarjeta ? `: "${esc(o.regalo.tarjeta)}"` : ""}</div>` : ""}${o.dedicatoria ? `<div class="small">Dedicatoria: ${esc(o.dedicatoria)}</div>` : ""}${o.nota ? `<div class="small"><b>${esc(o.nota)}</b></div>` : ""}</td>
  <td class="num">${cop(o.total)}</td>
- <td>${o.pago === "aprobado" ? `<select aria-label="Estado del pedido ${esc(o.id)}" data-estado="${esc(o.id)}">${ESTADOS.map(s => `<option ${s === o.estado ? "selected" : ""}>${s}</option>`).join("")}</select>` : "—"}</td></tr>`).join("")}
+ <td>${o.pago === "aprobado" && o.bold_tx === "fuera-del-sitio" ? `<button class="lnk" data-anular="${esc(o.id)}">${S.confirm === "an-" + o.id ? "¿Confirmas? Anular este pago" : "Anular (registrado por error)"}</button><br>` : ""}${o.pago === "aprobado" ? `<select aria-label="Estado del pedido ${esc(o.id)}" data-estado="${esc(o.id)}">${ESTADOS.map(s => `<option ${s === o.estado ? "selected" : ""}>${s}</option>`).join("")}</select>` : "—"}</td></tr>`).join("")}
  </tbody></table></div>` : `<p class="empty">Todavía no hay pedidos.</p>`}
 
  <h2>Quieren que les avises</h2>
@@ -733,7 +733,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -782,6 +782,12 @@ document.addEventListener("click", async e => {
   else if (t.dataset.flex) {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;
     try { S.admin = await adminApi({ action: "flex", code: g.code, on: !g.flex }); render(); toast(g.flex ? "Listo" : "Marcada: dijo sí por WhatsApp"); } catch (err) { toast(err.message); }
+  }
+  else if (t.dataset.anular) {
+    const c = t.dataset.anular;
+    if (S.confirm !== "an-" + c) { S.confirm = "an-" + c; render(); return; }
+    S.confirm = null;
+    try { S.admin = await adminApi({ action: "anular", id: c }); render(); toast("Pago anulado"); } catch (err) { toast(err.message); }
   }
   else if (t.dataset.pagolibro) {
     const c = t.dataset.pagolibro;
