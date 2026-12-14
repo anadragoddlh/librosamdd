@@ -86,7 +86,7 @@ export default async function handler(req, res) {
     } else if (b.action === "asistira") {
       // Ya pagó su libro (p. ej. para recoger) y ahora sí va: toma cupo sin cobrarle de nuevo.
       const code = clean(b.code, 80);
-      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=in.(compra,simbolica)&estado=in.(sin-respuesta,espera,no-asiste)&select=*`);
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&tipo=in.(compra,simbolica)&estado=in.(sin-respuesta,espera,no-asiste,cancelo)&select=*`);
       if (!g || !g.libro) return send(res, 400, { error: "Esta invitación no tiene un libro pagado." });
       const n = await rpc("tomar_puesto", { p_code: code, p_max: CONFIG.evento.cupos });
       if (!n) return send(res, 409, { error: "Ya no hay cupos de venta." });
