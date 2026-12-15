@@ -111,7 +111,7 @@ function tienda() {
    <p class="sub2">${esc(P.libro1.sub)}</p>
    <p class="copy">Nace de la necesidad de describir lo común como si se tratara de pinturas sobre un lienzo: una antología de sentimientos construida entre palabras, imágenes, recuerdos y percepciones. Sus textos se detienen en lo que suele pasar desapercibido: un gesto, una ausencia, una mirada, el color del cielo, el calor sobre la piel.</p>
    <p class="copy">Cada texto lleva como título un vocablo del idioma español. Algunas palabras han caído en el olvido; otras adquieren nuevos sentidos. Así, el libro se convierte en una suerte de diccionario literario donde las palabras no solo se definen: se sienten, se recuerdan y se resignifican.</p>
-   <div class="price"><b class="num">${cop(precio("libro1", COD))}</b>${COD ? `<s class="num">${cop(precio("libro1", ""))}</s>` : ""}</div>
+   <div class="price"><b class="num">${cop(precio("libro1", COD))}</b>${COD ? `<s class="num">${cop(precio("libro1", ""))}</s><span class="desc">Descuento especial</span>` : ""}</div>
    <div class="facts"><span>Antología · 2021</span><span>Con ilustraciones</span><span>Disponible ahora</span><span>Dedicatoria opcional</span></div>
    <div class="actions"><button class="btn" data-add="libro1">Agregar al carrito</button></div></div>
  </div></section>
@@ -122,7 +122,7 @@ function tienda() {
    <p class="ask">¿Quiénes somos en la memoria de quienes nos han amado?</p>
    <p class="copy">Este poemario explora, con palabras, música y pintura, las identidades que construimos a través del amor, el tiempo, la ausencia y la extrañeza de lo presente. Lo anónimo es aquello que somos sin alcanzar a conocernos por completo. Lo hipotético habita en las imágenes que construimos de quienes amamos.</p>
    <div class="perks"><span class="eyebrow">Solo en preventa</span><ul><li>Lo recibes antes que nadie</li><li>Dedicatoria personalizada</li></ul></div>
-   <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${precio("preventa", COD) < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)}</s>` : ""}</div>
+   <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${precio("preventa", COD) < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)}</s>` : ""}${COD ? `<span class="desc">Descuento especial</span>` : ""}</div>
    <div class="facts"><span>Se envía desde el ${esc(fechaFin)}</span><span>Poemario</span><span>Envío a domicilio</span></div>
    <div class="actions"><button class="btn" data-add="preventa">Reservar mi ejemplar</button></div></div>
  </div></section>
@@ -651,7 +651,7 @@ function sheet() {
    <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}${k === "preventa" && precio(k, COD) < P.preventa.despues ? ` · <s>${cop(P.preventa.despues)}</s>` : k === "libro1" && COD ? ` · <s>${cop(precio(k, ""))}</s>` : ""}</div>
     <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(precio(k, COD) * q)}</div></div>`).join("")}</div>
    ${falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
-   <form id="cupon" class="cupon" novalidate><label for="c-cod">Código de descuento</label><div class="cuprow"><input id="c-cod" name="codigo" autocomplete="off" autocapitalize="characters" value="${esc(COD)}" placeholder="Escribe tu código"><button class="btn alt" type="submit">Aplicar</button></div>${COD ? `<p class="hint">Código ${esc(COD)} aplicado ✓ <button type="button" class="lnk" data-quitarcod>Quitar</button></p>` : ""}<p class="err" id="cod-err" hidden></p></form>
+   <form id="cupon" class="cupon" novalidate><label for="c-cod">Código de descuento</label><div class="cuprow"><input id="c-cod" name="codigo" autocomplete="off" autocapitalize="characters" value="${esc(COD)}" placeholder="Escribe tu código"><button class="btn alt" type="submit">Aplicar</button></div>${COD ? `<p class="hint">Descuento especial ${esc(COD)} aplicado ✓ <button type="button" class="lnk" data-quitarcod>Quitar</button></p>` : ""}<p class="err" id="cod-err" hidden></p></form>
    <div class="totals"><div class="t"><span>Subtotal</span><span class="num">${cop(sub)}</span></div></div>
    <button class="btn" data-step="datos">Continuar</button>` : `<p>Tu carrito está vacío.</p><button class="btn" data-close>Volver a la tienda</button>`);
   }

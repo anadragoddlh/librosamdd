@@ -282,3 +282,4 @@ footer .tbd{color:#e6d3b0}
 .kpis .kpay span{color:#ddd}
 
 .cupon{margin:14px 0 4px}.cupon label{font-weight:600;font-size:.92rem;display:block;margin-bottom:6px}.cuprow{display:flex;gap:8px}.cuprow input{flex:1;min-width:0;text-transform:uppercase}.cuprow .btn{flex:none;width:auto;padding:0 18px}
+.price .desc{display:inline-block;margin-left:10px;padding:3px 10px;border-radius:99px;background:#6f655b;color:#fff;font-size:.78rem;letter-spacing:.02em;vertical-align:middle}
