@@ -122,7 +122,7 @@ function tienda() {
    <p class="ask">¿Quiénes somos en la memoria de quienes nos han amado?</p>
    <p class="copy">Este poemario explora, con palabras, música y pintura, las identidades que construimos a través del amor, el tiempo, la ausencia y la extrañeza de lo presente. Lo anónimo es aquello que somos sin alcanzar a conocernos por completo. Lo hipotético habita en las imágenes que construimos de quienes amamos.</p>
    <div class="perks"><span class="eyebrow">Solo en preventa</span><ul><li>Lo recibes antes que nadie</li><li>Dedicatoria personalizada</li></ul></div>
-   <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${COD ? `<s class="num">${cop(precio("preventa", ""))}</s>` : precio("preventa", "") < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)} desde el 15 de enero</s>` : ""}</div>
+   <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${precio("preventa", COD) < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)}</s>` : ""}</div>
    <div class="facts"><span>Se envía desde el ${esc(fechaFin)}</span><span>Poemario</span><span>Envío a domicilio</span></div>
    <div class="actions"><button class="btn" data-add="preventa">Reservar mi ejemplar</button></div></div>
  </div></section>
@@ -648,7 +648,7 @@ function sheet() {
   if (S.sheet === "cart") {
     const sub = subtotal(), falta = CONFIG.envioGratisDesde - sub;
     h = head("Tu carrito") + (count() ? `
-   <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}</div>
+   <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}${k === "preventa" && precio(k, COD) < P.preventa.despues ? ` · <s>${cop(P.preventa.despues)}</s>` : k === "libro1" && COD ? ` · <s>${cop(precio(k, ""))}</s>` : ""}</div>
     <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(precio(k, COD) * q)}</div></div>`).join("")}</div>
    ${falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
    <form id="cupon" class="cupon" novalidate><label for="c-cod">Código de descuento</label><div class="cuprow"><input id="c-cod" name="codigo" autocomplete="off" autocapitalize="characters" value="${esc(COD)}" placeholder="Escribe tu código"><button class="btn alt" type="submit">Aplicar</button></div>${COD ? `<p class="hint">Código ${esc(COD)} aplicado ✓ <button type="button" class="lnk" data-quitarcod>Quitar</button></p>` : ""}<p class="err" id="cod-err" hidden></p></form>
