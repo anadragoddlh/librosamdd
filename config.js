@@ -27,8 +27,23 @@ export const CONFIG = {
     limite: "martes 8 de diciembre", limiteISO: "2026-12-08", reconfirmar: "sábado 12 de diciembre", vispera: "domingo 13 de diciembre"
   },
   productos: {
-    libro1: { nombre: "Sinergia dicotómica", sub: "Antología de sentimientos", tipo: "Primer libro", precio: 35000 },
-    preventa: { nombre: "De: Anónimo, Para: Hipotético", tipo: "Preventa · segundo libro", precio: 55000, despues: 60000 },
+    libro1: { nombre: "Sinergia dicotómica", sub: "Antología de sentimientos", tipo: "Primer libro", precio: 40000 },
+    preventa: { nombre: "De: Anónimo, Para: Hipotético", tipo: "Segundo libro", precio: 55000, despues: 60000, cambia: "2027-01-15" },
     combo: { nombre: "Sinergia dicotómica + De: Anónimo, Para: Hipotético", tipo: "Combo", precio: 75000 }
   }
 };
+
+// Códigos de descuento: cuánto se descuenta por cada ejemplar (el combo no lleva descuento).
+export const DESCUENTOS = {
+  BAQREADS: { libro1: 5000, preventa: 5000 }
+};
+export const codigoValido = cod => DESCUENTOS[String(cod || "").trim().toUpperCase()] ? String(cod).trim().toUpperCase() : "";
+// Precio de un producto hoy, con o sin código. Desde el 15 de enero el segundo libro pasa a su precio final.
+export function precio(k, cod, hoy = new Date()) {
+  const p = CONFIG.productos[k]; if (!p) return 0;
+  let v = p.cambia && hoy >= new Date(p.cambia + "T00:00:00-05:00") ? p.despues : p.precio;
+  const d = DESCUENTOS[codigoValido(cod)];
+  if (d && d[k]) v -= d[k];
+  return v;
+}
+export const precioBase = k => precio(k, "");

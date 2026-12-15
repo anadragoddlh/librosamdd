@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+import { CONFIG, precio, codigoValido } from "./config.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const cop = n => "$" + Number(n).toLocaleString("es-CO");
@@ -32,6 +32,9 @@ const S = { cart: {}, sheet: null, draft: null, frag: null, legal: null, back: n
   guest: null, info: null, avisado: false, admin: null, pass: "", gracias: null, busy: false };
 try { S.cart = JSON.parse(localStorage.getItem("carrito") || "{}"); } catch (e) {}
 try { S.pass = sessionStorage.getItem("panel") || ""; } catch (e) {}
+const leerCod = () => { try { const u = new URLSearchParams(location.search).get("codigo"); if (u && codigoValido(u)) { localStorage.setItem("codigo", codigoValido(u)); return codigoValido(u); } return codigoValido(localStorage.getItem("codigo")); } catch (e) { return ""; } };
+let COD = leerCod();
+const setCod = v => { COD = codigoValido(v); try { COD ? localStorage.setItem("codigo", COD) : localStorage.removeItem("codigo"); } catch (e) {} };
 const saveCart = () => { try { localStorage.setItem("carrito", JSON.stringify(S.cart)); } catch (e) {} };
 
 function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3600); }
@@ -108,7 +111,7 @@ function tienda() {
    <p class="sub2">${esc(P.libro1.sub)}</p>
    <p class="copy">Nace de la necesidad de describir lo común como si se tratara de pinturas sobre un lienzo: una antología de sentimientos construida entre palabras, imágenes, recuerdos y percepciones. Sus textos se detienen en lo que suele pasar desapercibido: un gesto, una ausencia, una mirada, el color del cielo, el calor sobre la piel.</p>
    <p class="copy">Cada texto lleva como título un vocablo del idioma español. Algunas palabras han caído en el olvido; otras adquieren nuevos sentidos. Así, el libro se convierte en una suerte de diccionario literario donde las palabras no solo se definen: se sienten, se recuerdan y se resignifican.</p>
-   <div class="price"><b class="num">${cop(P.libro1.precio)}</b></div>
+   <div class="price"><b class="num">${cop(precio("libro1", COD))}</b>${COD ? `<s class="num">${cop(precio("libro1", ""))}</s>` : ""}</div>
    <div class="facts"><span>Antología · 2021</span><span>Con ilustraciones</span><span>Disponible ahora</span><span>Dedicatoria opcional</span></div>
    <div class="actions"><button class="btn" data-add="libro1">Agregar al carrito</button></div></div>
  </div></section>
@@ -119,7 +122,7 @@ function tienda() {
    <p class="ask">¿Quiénes somos en la memoria de quienes nos han amado?</p>
    <p class="copy">Este poemario explora, con palabras, música y pintura, las identidades que construimos a través del amor, el tiempo, la ausencia y la extrañeza de lo presente. Lo anónimo es aquello que somos sin alcanzar a conocernos por completo. Lo hipotético habita en las imágenes que construimos de quienes amamos.</p>
    <div class="perks"><span class="eyebrow">Solo en preventa</span><ul><li>Lo recibes antes que nadie</li><li>Dedicatoria personalizada</li></ul></div>
-   <div class="price"><b class="num">${cop(P.preventa.precio)}</b><s class="num">${cop(P.preventa.despues)} después del lanzamiento</s></div>
+   <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${COD ? `<s class="num">${cop(precio("preventa", ""))}</s>` : precio("preventa", "") < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)} desde el 15 de enero</s>` : ""}</div>
    <div class="facts"><span>Se envía desde el ${esc(fechaFin)}</span><span>Poemario</span><span>Envío a domicilio</span></div>
    <div class="actions"><button class="btn" data-add="preventa">Reservar mi ejemplar</button></div></div>
  </div></section>
@@ -635,7 +638,7 @@ const LEGAL = {
   <h3>Si tu libro llega dañado</h3><p>Escríbenos en los 5 días siguientes a la entrega con fotos del libro y del empaque, y te enviamos uno nuevo sin costo.</p>`]
 };
 const count = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
-const subtotal = () => Object.entries(S.cart).reduce((a, [k, q]) => a + (P[k] ? P[k].precio * q : 0), 0);
+const subtotal = () => Object.entries(S.cart).reduce((a, [k, q]) => a + (P[k] ? precio(k, COD) * q : 0), 0);
 function sheet() {
   const o = $("#overlay");
   if (!S.sheet) { o.innerHTML = ""; document.body.style.overflow = ""; return; }
@@ -646,8 +649,9 @@ function sheet() {
     const sub = subtotal(), falta = CONFIG.envioGratisDesde - sub;
     h = head("Tu carrito") + (count() ? `
    <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}</div>
-    <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(P[k].precio * q)}</div></div>`).join("")}</div>
+    <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(precio(k, COD) * q)}</div></div>`).join("")}</div>
    ${falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
+   <form id="cupon" class="cupon" novalidate><label for="c-cod">Código de descuento</label><div class="cuprow"><input id="c-cod" name="codigo" autocomplete="off" autocapitalize="characters" value="${esc(COD)}" placeholder="Escribe tu código"><button class="btn alt" type="submit">Aplicar</button></div>${COD ? `<p class="hint">Código ${esc(COD)} aplicado ✓ <button type="button" class="lnk" data-quitarcod>Quitar</button></p>` : ""}<p class="err" id="cod-err" hidden></p></form>
    <div class="totals"><div class="t"><span>Subtotal</span><span class="num">${cop(sub)}</span></div></div>
    <button class="btn" data-step="datos">Continuar</button>` : `<p>Tu carrito está vacío.</p><button class="btn" data-close>Volver a la tienda</button>`);
   }
@@ -725,10 +729,15 @@ const showErr = (id, m) => { const x = $(id); x.textContent = m; x.hidden = fals
 document.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, data = Object.fromEntries(new FormData(f)), btn = f.querySelector("button:not([type=button])");
+  if (f.id === "cupon") {
+    const v = String(data.codigo || "").trim();
+    if (!codigoValido(v)) return showErr("#cod-err", "Ese código no es válido.");
+    setCod(v); sheet(); render(); toast("Código " + COD + " aplicado"); return;
+  }
   if (f.id === "datos") {
     const m = valid(data, ["nombre", "correo", "celular", "ciudad", "direccion"]); if (m) return showErr("#c-err", m);
     S.draft = data;
-    await pagar({ tipo: "tienda", items: S.cart, datos: data }, btn);
+    await pagar({ tipo: "tienda", items: S.cart, datos: { ...data, codigo: COD } }, btn);
   }
   if (f.id === "rsvp") {
     const m = valid(data, ["correo", "celular"]); if (m) return showErr("#r-err", m);
@@ -770,7 +779,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase],[data-quitarcod]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -820,6 +829,7 @@ document.addEventListener("click", async e => {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;
     try { S.admin = await adminApi({ action: "flex", code: g.code, on: !g.flex }); render(); toast(g.flex ? "Listo" : "Marcada: dijo sí por WhatsApp"); } catch (err) { toast(err.message); }
   }
+  else if (t.hasAttribute("data-quitarcod")) { setCod(""); sheet(); render(); }
   else if (t.dataset.pase) {
     const g = (S.admin?.invitados || []).find(x => x.code === t.dataset.pase); if (!g) return;
     try { const r = await compartirPase(g); if (r === "copy") toast("Pase copiado: pégalo en el chat de WhatsApp que se abrió"); } catch (err) { toast("No se pudo crear el pase"); }
