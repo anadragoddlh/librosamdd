@@ -521,6 +521,29 @@ async function compartirPase(g) {
   const w = wa(g.celular, text); if (w) window.open(w, "_blank", "noopener");
   return "copy";
 }
+// --- Libros por entregar ---
+function porEntregar(invitados, pedidos) {
+  const pag = code => pedidos.filter(o => o.invitado === code && o.pago === "aprobado");
+  return invitados.filter(g => {
+    const ps = pag(g.code), cort = isReg(g);
+    if (!cort && !ps.length) return false;
+    return true;
+  }).map(g => {
+    const ps = pag(g.code), e = g.enviados || {};
+    const entregado = !!e.entregado || (ps.length && ps.every(o => o.estado === "Entregado"));
+    return { g, cort: isReg(g) && !ps.length, entregado, dir: e.direccion || "" };
+  }).sort((a, b) => a.entregado - b.entregado || String(a.g.nombre).localeCompare(String(b.g.nombre)));
+}
+const pedirDir = g => `¡Hola, ${String(g.nombre || "").split(" · ")[0].split(" ")[0]}! 🤍 Tengo tu ejemplar de ${P.preventa.nombre} listo para ti. ¿Me compartes tu dirección completa (barrio y ciudad) para hacértelo llegar? ✨`;
+function entregas(invitados, pedidos) {
+  const L = porEntregar(invitados, pedidos), pend = L.filter(x => !x.entregado);
+  return `<div class="entregas"><p class="small">${pend.length ? `Te faltan <b>${pend.length}</b> libros por entregar · ${L.length - pend.length} entregados` : "Todos los libros están entregados ✓"}</p>
+  ${pend.map(({ g, cort, dir }) => { const w = wa(g.celular, pedirDir(g)); return `<div class="ent">
+   <div class="enth"><b>${esc(String(g.nombre).split(" · ")[0])}</b><span class="small">${cort ? "Cortesía" : "Pagado"}${g.estado !== "confirmado" ? " · no fue al evento" : ""}</span></div>
+   <form class="entdir" data-dircode="${esc(g.code)}"><input name="direccion" placeholder="Dirección de envío" value="${esc(dir)}" aria-label="Dirección de ${esc(g.nombre)}"><button class="btn alt" type="submit">Guardar</button></form>
+   <div class="gbtns">${w ? `<a class="btn wa" href="${w}" target="_blank" rel="noopener">Pedir dirección</a>` : ""}<button class="btn alt" data-entregado="${esc(g.code)}" data-on="1">Marcar entregado</button></div></div>`; }).join("")}
+  ${L.length - pend.length ? `<details><summary>Entregados (${L.length - pend.length})</summary><p class="small">${L.filter(x => x.entregado).map(({ g }) => `${esc(String(g.nombre).split(" · ")[0])} <button class="lnk" data-entregado="${esc(g.code)}" data-on="0">deshacer</button>`).join(" · ")}</p></details>` : ""}</div>`;
+}
 function panel() {
   if (!S.admin) return `<div class="w panel"><form class="form login" id="login" novalidate><h2>Mi panel</h2>
     <div class="f"><label for="p-p">Contraseña</label><input id="p-p" name="pass" type="password" autocomplete="current-password"></div>
@@ -557,6 +580,9 @@ function panel() {
 
  <h2>Mapa de cupos</h2>
  ${mapa(all)}
+
+ <h2>Libros por entregar</h2>
+ ${entregas(invitados, pedidos)}
 
  <h2>Invitados al lanzamiento</h2>
  <form class="addrow" id="nuevo" novalidate>
@@ -729,6 +755,10 @@ const showErr = (id, m) => { const x = $(id); x.textContent = m; x.hidden = fals
 document.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, data = Object.fromEntries(new FormData(f)), btn = f.querySelector("button:not([type=button])");
+  if (f.dataset.dircode) {
+    try { S.admin = await adminApi({ action: "direccion", code: f.dataset.dircode, direccion: data.direccion }); render(); toast("Dirección guardada"); } catch (err) { toast(err.message); }
+    return;
+  }
   if (f.id === "cupon") {
     const v = String(data.codigo || "").trim();
     if (!codigoValido(v)) return showErr("#cod-err", "Ese código no es válido.");
@@ -779,7 +809,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase],[data-quitarcod]");
+  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase],[data-quitarcod],[data-entregado]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -828,6 +858,9 @@ document.addEventListener("click", async e => {
   else if (t.dataset.flex) {
     const g = S.admin.invitados.find(x => x.code === t.dataset.flex); if (!g) return;
     try { S.admin = await adminApi({ action: "flex", code: g.code, on: !g.flex }); render(); toast(g.flex ? "Listo" : "Marcada: dijo sí por WhatsApp"); } catch (err) { toast(err.message); }
+  }
+  else if (t.dataset.entregado) {
+    try { S.admin = await adminApi({ action: "entregado", code: t.dataset.entregado, on: t.dataset.on === "1" }); render(); toast(t.dataset.on === "1" ? "Marcado como entregado" : "Vuelve a por entregar"); } catch (err) { toast(err.message); }
   }
   else if (t.hasAttribute("data-quitarcod")) { setCod(""); sheet(); render(); }
   else if (t.dataset.pase) {

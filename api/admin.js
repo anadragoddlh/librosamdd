@@ -37,6 +37,21 @@ export default async function handler(req, res) {
     } else if (b.action === "estado") {
       if (!ESTADOS.includes(b.estado)) return send(res, 400, { error: "Estado no válido" });
       await sb(`pedidos?id=eq.${enc(clean(b.id, 80))}`, { method: "PATCH", body: { estado: b.estado } });
+    } else if (b.action === "entregado" || b.action === "direccion") {
+      // Control de libros por entregar: marca la entrega o guarda la dirección de envío.
+      const code = clean(b.code, 80);
+      const [g] = await sb(`invitados?code=eq.${enc(code)}&select=enviados`);
+      if (!g) return send(res, 404, { error: "Invitado no encontrado" });
+      const enviados = { ...(g.enviados || {}) };
+      if (b.action === "entregado") {
+        if (b.on) enviados.entregado = new Date().toISOString(); else delete enviados.entregado;
+        await sb(`pedidos?invitado=eq.${enc(code)}&pago=eq.aprobado`, { method: "PATCH", body: { estado: b.on ? "Entregado" : "Por despachar" } });
+      } else {
+        const dir = clean(b.direccion, 300);
+        if (dir) enviados.direccion = dir; else delete enviados.direccion;
+      }
+      await sb(`invitados?code=eq.${enc(code)}`, { method: "PATCH", body: { enviados } });
+      return send(res, 200, await todo());
     } else if (b.action === "enviado") {
       const code = clean(b.code, 80), kind = clean(b.kind, 20);
       if (!/^[a-z]+$/.test(kind)) return send(res, 400, { error: "Mensaje no válido" });
