@@ -24,7 +24,6 @@ const hoyBog = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10);
 const diaLimite = () => hoyBog() === E.limiteISO.slice(0, 10);
 const pasoLimite = () => hoyBog() > E.limiteISO.slice(0, 10);
 const first = g => (g.nombre || "").trim().split(/\s+/)[0];
-const fechaFin = E.fecha.toLowerCase().replace(/^\S+ /, "");
 const wa = (cel, text) => { let d = String(cel || "").replace(/\D/g, ""); if (d.length === 10 && d[0] === "3") d = "57" + d; return d ? "https://wa.me/" + d + "?text=" + encodeURIComponent(text) : ""; };
 const CHK = `<label class="chk"><input type="checkbox" name="acepto" value="si"><span>Acepto la <button type="button" class="linkish" data-legal="datos">política de tratamiento de datos</button></span></label>`;
 
@@ -91,16 +90,16 @@ function tienda() {
  <div class="ship">Envíos a Barranquilla desde ${cop(CONFIG.envios.bq.precio)} · Gratis desde ${cop(CONFIG.envioGratisDesde)}</div>
  <header class="top"><div class="w">
    <a class="brand" href="/">${esc(CONFIG.autor)}</a>
-   <div class="links"><a href="#primero">Primer libro</a><a href="#preventa">Preventa</a><a href="#autora">La autora</a><a href="#preguntas">Preguntas</a>
+   <div class="links"><a href="#primero">Primer libro</a><a href="#preventa">Nuevo libro</a><a href="#autora">La autora</a><a href="#preguntas">Preguntas</a>
    <button class="cartbtn" data-open-cart>Carrito (<span class="num">${count()}</span>)</button></div>
  </div></header>
  <div class="hero light"><div class="w">
    <div>
-     <span class="eyebrow">Nuevo poemario · Preventa</span><h1>De: Anónimo,<br>Para: Hipotético</h1>
+     <span class="eyebrow">Nuevo poemario · Ya a la venta</span><h1>De: Anónimo,<br>Para: Hipotético</h1>
      <p class="lead">¿Quiénes somos en la memoria de quienes nos han amado? Reserva el nuevo libro antes del lanzamiento y, mientras llega, empieza por el primero.</p>
      <p class="award">Autora dos veces ganadora del Premio Distrital de Poesía</p>
      ${dias > 0 ? `<p class="count"><b class="num">${dias}</b><span>días para<br>el lanzamiento</span></p>` : ""}
-     <div class="cta"><a class="btn" href="#preventa">Reservar el segundo libro</a><a class="btn alt" href="#primero">Comprar el primero</a></div>
+     <div class="cta"><a class="btn" href="#preventa">Comprar el segundo libro</a><a class="btn alt" href="#primero">Comprar el primero</a></div>
    </div>
    <div class="hero-art"><img src="/img/candelabro.png" alt="Candelabro con mangos, limones y velas, ilustración de la portada de ${esc(P.preventa.nombre)}" width="848" height="1000"></div>
  </div></div>
@@ -118,13 +117,13 @@ function tienda() {
 
  <section class="band river" id="preventa"><div class="w split">
    ${cover("preventa")}
-   <div><span class="eyebrow">Preventa</span><h2>${esc(P.preventa.nombre)}</h2>
+   <div><span class="eyebrow">Ya a la venta</span><h2>${esc(P.preventa.nombre)}</h2>
    <p class="ask">¿Quiénes somos en la memoria de quienes nos han amado?</p>
    <p class="copy">Este poemario explora, con palabras, música y pintura, las identidades que construimos a través del amor, el tiempo, la ausencia y la extrañeza de lo presente. Lo anónimo es aquello que somos sin alcanzar a conocernos por completo. Lo hipotético habita en las imágenes que construimos de quienes amamos.</p>
-   <div class="perks"><span class="eyebrow">Solo en preventa</span><ul><li>Lo recibes antes que nadie</li><li>Dedicatoria personalizada</li></ul></div>
+   <div class="perks"><span class="eyebrow">Con tu compra</span><ul><li>Dedicatoria personalizada</li><li>Envío a domicilio</li></ul></div>
    <div class="price"><b class="num">${cop(precio("preventa", COD))}</b>${precio("preventa", COD) < P.preventa.despues ? `<s class="num">${cop(P.preventa.despues)}</s>` : ""}${COD ? `<span class="desc">Descuento especial</span>` : ""}</div>
-   <div class="facts"><span>Se envía desde el ${esc(fechaFin)}</span><span>Poemario</span><span>Envío a domicilio</span></div>
-   <div class="actions"><button class="btn" data-add="preventa">Reservar mi ejemplar</button></div></div>
+   <div class="facts"><span>Disponible desde hoy</span><span>Poemario</span><span>Envío a domicilio</span></div>
+   <div class="actions"><button class="btn" data-add="preventa">Comprar mi ejemplar</button></div></div>
  </div></section>
 
  <div class="combo"><div class="w">
@@ -156,7 +155,7 @@ function tienda() {
  <section class="band" id="preguntas"><div class="w split">
    <div><h2>Preguntas frecuentes</h2></div>
    <div class="faq">
-    <details><summary>¿Cuándo llega mi libro de preventa?</summary><p>Los ejemplares de ${esc(P.preventa.nombre)} se envían a partir del ${esc(fechaFin)}. En Barranquilla llegan en ${CONFIG.envios.bq.tiempo} y al resto de Colombia en ${CONFIG.envios.co.tiempo}.</p></details>
+    <details><summary>¿Cuándo llega mi libro?</summary><p>${esc(P.preventa.nombre)} ya está a la venta y se envía después de confirmar tu pago. En Barranquilla llegan en ${CONFIG.envios.bq.tiempo} y al resto de Colombia en ${CONFIG.envios.co.tiempo}.</p></details>
     <details><summary>¿Cuánto cuesta el envío?</summary><p>${cop(CONFIG.envios.bq.precio)} en Barranquilla y ${cop(CONFIG.envios.co.precio)} al resto de Colombia. Es gratis en pedidos desde ${cop(CONFIG.envioGratisDesde)}.</p></details>
     <details><summary>¿Cómo puedo pagar?</summary><p>Con Nequi, PSE, Botón Bancolombia, QR Bre-B o tarjeta, a través de Bold. El pago se confirma solo: no tienes que enviar comprobante.</p></details>
     <details><summary>¿Puedo regalarlo?</summary><p>Sí. Al pagar, marca "Es para regalo" y escribe el mensaje para la tarjeta. También puedes pedir una dedicatoria.</p></details>
@@ -657,7 +656,7 @@ const LEGAL = {
   <h3>Vigencia</h3><p>Rige desde su publicación. Tus datos se conservan mientras sean necesarios para estas finalidades.</p>`],
   terminos: ["Términos de compra", () => `
   <p>Los precios están en pesos colombianos e incluyen todo menos el envío, que se suma al pagar.</p>
-  <h3>Preventa</h3><p>El pago reserva tu ejemplar de ${esc(P.preventa.nombre)}, que se envía a partir del ${esc(fechaFin)}. Si la fecha cambia, te avisamos y puedes pedir la devolución de tu dinero.</p>
+  <h3>Envío del libro</h3><p>${esc(P.preventa.nombre)} ya está a la venta. Tu ejemplar se envía después de confirmar tu pago, en los tiempos indicados para tu ciudad.</p>
   <h3>Pagos</h3><p>Se procesan con Bold: Nequi, PSE, Botón Bancolombia, QR Bre-B y tarjetas.</p>`],
   envios: ["Política de envíos", () => `
   <h3>Tarifas y tiempos</h3><p>Barranquilla: ${cop(CONFIG.envios.bq.precio)}, ${CONFIG.envios.bq.tiempo}. Resto de Colombia: ${cop(CONFIG.envios.co.precio)}, ${CONFIG.envios.co.tiempo}. Envío gratis desde ${cop(CONFIG.envioGratisDesde)}.</p>
