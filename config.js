@@ -6,7 +6,10 @@ export const CONFIG = {
   firma: "Ana María",       // cómo firmas los mensajes de WhatsApp
   contacto: "",            // correo de contacto para la política de datos
   instagramContacto: "festiviashop",
-  nequi: "3014041531",      // pago por transferencia, sin comisión (se verifica en el panel)
+  nequi: "3014041531",      // (ya no se muestra) número personal anterior
+  breb: "0092845885",       // llave Bre-B de Festivia shop: pago por transferencia, sin comisión (se verifica en el panel)
+  brebNombre: "Festivia shop · Ana Drago",
+  waPagos: "3001461075",    // WhatsApp de Festivia donde llegan los comprobantes
   podcast: "https://open.spotify.com/episode/5l7wa6NWHOXekR0EUPDo21",
   playlist: "6rLbqgGC64TgxErqKF9Xbs",
   portadaReel: "https://www.instagram.com/reel/DgtN8jURCyh/", // revelación de la portada (va en el recordatorio del 8 dic) // Spotify: De: Anónimo, Para: Hipotético

@@ -222,8 +222,8 @@ const opt = (name, v, t, p, c) => `<label class="opt"><input type="radio" name="
 function verif(v) {
   const txt = `Hola, Ana María ✨ Te envío el comprobante de mi transferencia por ${cop(v.total)} (pedido ${v.id}).`;
   return `<div class="form done"><span class="eyebrow">Pago en verificación</span><h2>¡Recibí tu confirmación!</h2>
-   <p>Transfiere <b class="num">${cop(v.total)}</b> a Nequi <b class="num">${CONFIG.nequi}</b> y envíame el comprobante. Cuando verifique tu pago, tu cupo queda confirmado y aquí aparece tu pase con el código QR.</p>
-   <a class="btn wa" href="${wa(CONFIG.nequi, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></div>`;
+   <p>Transfiere <b class="num">${cop(v.total)}</b> por Bre-B a la llave <b class="num">${CONFIG.breb}</b> (${esc(CONFIG.brebNombre)}) y envíame el comprobante. Cuando verifique tu pago, tu cupo queda confirmado y aquí aparece tu pase con el código QR.</p>
+   <a class="btn wa" href="${wa(CONFIG.waPagos, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a></div>`;
 }
 function libroCard(g, cta) {
   return `<div class="libcard"><img src="/img/anonimo.jpg" alt="Portada de ${esc(P.preventa.nombre)}"><div>
@@ -244,7 +244,7 @@ function tarjeta(g, l) {
   if (g.estado === "confirmado") return `<div class="form done"><span class="eyebrow">Asistencia confirmada</span><h2>Te espero${n ? ", " + n : ""}</h2>
    <p class="thanks">Gracias por acompañarme en este momento tan significativo para mí. Que vengas a encontrarte con este libro, con sus palabras, su música y sus pinturas, lo hace todavía más real.</p>
    <div class="pase">${qrSvg(location.origin + "/i/" + g.code)}<div><span class="eyebrow">Tu pase</span><b>${esc(g.nombre)}</b><span>${E.fecha}, ${E.hora}</span><span>${esc(E.lugar)}</span>${libroPagado(g) ? `<span class="cod">Tu ejemplar de ${esc(g.libro)} te espera esa noche</span>` : isReg(g) ? `<span class="cod">Con este pase reclamas esa noche tu ejemplar de cortesía · <b>${codLibro(g)}</b></span>` : isEsp(g) ? "" : `<span class="cod">Tu ejemplar te espera esa noche</span>`}</div></div>
-   ${isApa(g) ? (S.info && S.info.verificando ? `<p class="hint">Tu pago por Nequi del libro está en verificación. Cuando lo confirme, tu ejemplar queda apartado.</p>` : libroCard(g, `<button class="btn" data-rsvp="apartar">Reservar mi libro</button>`)) : ""}
+   ${isApa(g) ? (S.info && S.info.verificando ? `<p class="hint">Tu pago por Bre-B del libro está en verificación. Cuando lo confirme, tu ejemplar queda apartado.</p>` : libroCard(g, `<button class="btn" data-rsvp="apartar">Reservar mi libro</button>`)) : ""}
    <p class="note">Muestra este pase al llegar. El ${E.reconfirmar} te llega un recordatorio por WhatsApp.</p>
    <p class="firma">Con cariño, ${esc(CONFIG.firma || "Ana María")}</p>
    ${CONFIG.playlist ? `<div class="spotbox"><span class="eyebrow">Mientras llega la noche</span><p>Así suena el libro. Esta es la música que acompañará el lanzamiento.</p><iframe class="spot" title="Playlist del lanzamiento en Spotify" src="https://open.spotify.com/embed/playlist/${CONFIG.playlist}?utm_source=generator&theme=0" height="152" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe></div>` : ""}
@@ -696,25 +696,25 @@ function sheet() {
    <div class="f"><label for="c-x">Dedicatoria (opcional)</label><textarea id="c-x" name="dedicatoria" rows="2">${esc(d.dedicatoria)}</textarea></div>
    ${CHK}<p class="err" id="c-err" hidden></p>
    <button class="btn">Ir a pagar</button>
-   <p class="note">Puedes pagar por transferencia a Nequi o con tarjeta, PSE u otros medios.</p></form>`;
+   <p class="note">Puedes pagar por transferencia con la llave Bre-B o con tarjeta, PSE u otros medios.</p></form>`;
   }
   if (S.sheet === "legal") {
     const [t, f] = LEGAL[S.legal];
     h = head(t) + `<div class="legal">${f()}</div><button class="btn" ${S.back ? "data-back" : "data-close"}>${S.back ? "Volver" : "Cerrar"}</button>`;
   }
   if (S.sheet === "pago") h = head("¿Cómo quieres pagar?") + `<div class="pagos">
-   <button class="btn" data-medio="nequi">Transferencia a Nequi</button>
+   <button class="btn" data-medio="nequi">Transferencia con llave Bre-B</button>
    <button class="btn alt" data-medio="bold">Tarjeta, PSE u otros medios</button></div>
-   <p class="note">Con la transferencia a Nequi tu pago se confirma cuando yo lo verifique.</p>`;
-  if (S.sheet === "nequi") { const r = S.nequi || {}, num = CONFIG.nequi;
+   <p class="note">Con la transferencia por Bre-B tu pago se confirma cuando yo lo verifique.</p>`;
+  if (S.sheet === "nequi") { const r = S.nequi || {}, num = CONFIG.breb;
     const txt = `Hola, Ana María ✨ Te envío el comprobante de mi transferencia por ${cop(r.amount)} (pedido ${r.orderId}).`;
-    h = head("Transfiere a Nequi") + `<div class="nequi"><span class="eyebrow">Valor a transferir</span><b class="num big">${cop(r.amount)}</b>
-   <span class="eyebrow">Nequi</span><b class="num big">${num.replace(/(\d{3})(\d{3})(\d{4})/, "$1 $2 $3")}</b><span class="small">A nombre de ${esc(CONFIG.autor)}</span>
-   <button class="btn alt" data-copynum>Copiar número</button></div>
-   <ol class="steps"><li><b>Haz la transferencia</b><span>Desde Nequi o cualquier banco, por el valor exacto.</span></li>
+    h = head("Transfiere por Bre-B") + `<div class="nequi"><span class="eyebrow">Valor a transferir</span><b class="num big">${cop(r.amount)}</b>
+   <span class="eyebrow">Llave Bre-B</span><b class="num big">${num}</b><span class="small">${esc(CONFIG.brebNombre)}</span>
+   <button class="btn alt" data-copynum>Copiar llave</button></div>
+   <ol class="steps"><li><b>Haz la transferencia</b><span>Desde la app de cualquier banco o Nequi, con la llave Bre-B y por el valor exacto.</span></li>
    <li><b>Envíame el comprobante</b><span>Por WhatsApp, con el botón de abajo.</span></li>
    <li><b>Listo</b><span>${r.tipo === "evento" ? "Cuando verifique tu pago, tu cupo queda confirmado y en tu invitación aparece tu pase con el código QR." : r.tipo === "tienda" ? "Cuando verifique tu pago, preparo tu pedido y te escribo para el envío." : "Cuando verifique tu pago, tu ejemplar queda apartado a tu nombre."}</span></li></ol>
-   <a class="btn wa" href="${wa(num, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
+   <a class="btn wa" href="${wa(CONFIG.waPagos, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
    <button class="btn alt" data-close>Cerrar</button>`; }
   if (S.sheet === "msg") h = head("Mensaje para WhatsApp") + `<p>Copia este texto y pégalo en el chat de la persona.</p><textarea class="msg" id="msgtxt" readonly>${esc(S.msg)}</textarea><button class="btn" data-close>Listo</button>`;
   o.innerHTML = `<div class="shade" data-shade><aside class="sheet" role="dialog" aria-modal="true">${h}</aside></div>`;
@@ -839,7 +839,7 @@ document.addEventListener("click", async e => {
     const p = S.pay; if (!p) return; S.sheet = null; sheet();
     await pagar({ ...p, medio: t.dataset.medio }, t);
   }
-  else if (t.hasAttribute("data-copynum")) { try { navigator.clipboard.writeText(CONFIG.nequi).then(() => toast("Número copiado")); } catch (x) {} }
+  else if (t.hasAttribute("data-copynum")) { try { navigator.clipboard.writeText(CONFIG.breb).then(() => toast("Llave copiada")); } catch (x) {} }
   else if (t.dataset.ver) {
     const ok = t.dataset.ok === "1";
     if (!ok && S.confirm !== "nover-" + t.dataset.ver) { S.confirm = "nover-" + t.dataset.ver; render(); return; }
