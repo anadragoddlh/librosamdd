@@ -1,4 +1,4 @@
-import { CONFIG, precio, codigoValido } from "./config.js";
+import { CONFIG, precio, codigoValido, envioGratisCod } from "./config.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const cop = n => "$" + Number(n).toLocaleString("es-CO");
@@ -671,7 +671,7 @@ function sheet() {
   const head = t => `<div class="sheethead"><h2>${t}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>`;
   let h = "";
   if (S.sheet === "cart") {
-    const sub = subtotal(), falta = CONFIG.envioGratisDesde - sub;
+    const sub = subtotal(), falta = envioGratisCod(COD) ? 0 : CONFIG.envioGratisDesde - sub;
     h = head("Tu carrito") + (count() ? `
    <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}${k === "preventa" && precio(k, COD) < P.preventa.despues ? ` · <s>${cop(P.preventa.despues)}</s>` : k === "libro1" && COD ? ` · <s>${cop(precio(k, ""))}</s>` : ""}</div>
     <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(precio(k, COD) * q)}</div></div>`).join("")}</div>

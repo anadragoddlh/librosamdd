@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { precio, codigoValido } from "../config.js";
+import { precio, codigoValido, envioGratisCod } from "../config.js";
 import { CONFIG, sb, send, readJson, clean, validEmail, integrity, BOLD_KEY, enc, contarConfirmados } from "./_lib.js";
 
 // Crea el pedido con el precio calculado aquí (nunca el que manda el navegador)
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       const cod = codigoValido(d.codigo);
       const sub = items.reduce((a, i) => a + precio(i.id, cod) * i.q, 0);
       if (cod) pedido.nota = "Código " + cod;
-      const envio = sub >= CONFIG.envioGratisDesde ? 0 : CONFIG.envios[zona].precio;
+      const envio = sub >= CONFIG.envioGratisDesde || envioGratisCod(cod) ? 0 : CONFIG.envios[zona].precio;
       Object.assign(pedido, { tipo: "tienda", estado: "Por despachar", nombre: clean(d.nombre, 120), ciudad: CONFIG.envios[zona].label + " · " + clean(d.ciudad, 120),
         direccion: clean(d.direccion, 200), items, envio, total: sub + envio,
         regalo: d.regalo ? { para: clean(d.para, 120), tarjeta: clean(d.tarjeta, 300) } : null });
