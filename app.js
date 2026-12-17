@@ -1,4 +1,4 @@
-import { CONFIG, precio, codigoValido, envioGratisCod } from "./config.js";
+import { CONFIG, precio, codigoValido, enPersonaCod } from "./config.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const cop = n => "$" + Number(n).toLocaleString("es-CO");
@@ -671,24 +671,25 @@ function sheet() {
   const head = t => `<div class="sheethead"><h2>${t}</h2><button class="x" data-close aria-label="Cerrar">✕</button></div>`;
   let h = "";
   if (S.sheet === "cart") {
-    const sub = subtotal(), falta = envioGratisCod(COD) ? 0 : CONFIG.envioGratisDesde - sub;
+    const sub = subtotal(), falta = enPersonaCod(COD) ? 0 : CONFIG.envioGratisDesde - sub;
     h = head("Tu carrito") + (count() ? `
    <div>${Object.entries(S.cart).filter(([k]) => P[k]).map(([k, q]) => `<div class="line"><div><b>${esc(P[k].nombre)}</b><div class="small">${P[k].tipo}${k === "preventa" && precio(k, COD) < P.preventa.despues ? ` · <s>${cop(P.preventa.despues)}</s>` : k === "libro1" && COD ? ` · <s>${cop(precio(k, ""))}</s>` : ""}</div>
     <div class="qty"><button data-dec="${k}" aria-label="Quitar uno">−</button><span class="num">${q}</span><button data-add="${k}" aria-label="Agregar uno">+</button></div></div><div class="num">${cop(precio(k, COD) * q)}</div></div>`).join("")}</div>
-   ${falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
+   ${enPersonaCod(COD) ? `<p class="hint">Te lo entrego en persona: no pagas envío</p>` : falta > 0 ? `<p class="hint num">Te faltan ${cop(falta)} para el envío gratis</p>` : `<p class="hint">Tu envío es gratis</p>`}
    <form id="cupon" class="cupon" novalidate><label for="c-cod">Código de descuento</label><div class="cuprow"><input id="c-cod" name="codigo" autocomplete="off" autocapitalize="characters" value="${esc(COD)}" placeholder="Escribe tu código"><button class="btn alt" type="submit">Aplicar</button></div>${COD ? `<p class="hint">Descuento especial ${esc(COD)} aplicado ✓ <button type="button" class="lnk" data-quitarcod>Quitar</button></p>` : ""}<p class="err" id="cod-err" hidden></p></form>
    <div class="totals"><div class="t"><span>Subtotal</span><span class="num">${cop(sub)}</span></div></div>
    <button class="btn" data-step="datos">Continuar</button>` : `<p>Tu carrito está vacío.</p><button class="btn" data-close>Volver a la tienda</button>`);
   }
   if (S.sheet === "datos") {
     const d = S.draft || {};
-    h = head("Datos de envío") + `<form id="datos" class="done" novalidate>
+    const per = enPersonaCod(COD);
+    h = head(per ? "Tus datos" : "Datos de envío") + `<form id="datos" class="done" novalidate>
    <div class="f"><label for="c-n">Nombre completo</label><input id="c-n" name="nombre" autocomplete="name" value="${esc(d.nombre)}"></div>
    <div class="row2"><div class="f"><label for="c-e">Correo</label><input id="c-e" name="correo" type="email" autocomplete="email" value="${esc(d.correo)}"></div>
    <div class="f"><label for="c-t">Celular</label><input id="c-t" name="celular" inputmode="tel" autocomplete="tel" value="${esc(d.celular)}"></div></div>
-   <div class="f"><label for="c-z">Destino</label><select id="c-z" name="zona">${Object.entries(CONFIG.envios).map(([k, v]) => `<option value="${k}" ${d.zona === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></div>
+   ${per ? `<p class="hint">Tu ejemplar te lo entrego en persona, así que no necesito tu dirección.</p>` : `<div class="f"><label for="c-z">Destino</label><select id="c-z" name="zona">${Object.entries(CONFIG.envios).map(([k, v]) => `<option value="${k}" ${d.zona === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></div>
    <div class="f"><label for="c-c">Barrio y ciudad</label><input id="c-c" name="ciudad" value="${esc(d.ciudad)}"></div>
-   <div class="f"><label for="c-d">Dirección</label><input id="c-d" name="direccion" autocomplete="street-address" value="${esc(d.direccion)}"></div>
+   <div class="f"><label for="c-d">Dirección</label><input id="c-d" name="direccion" autocomplete="street-address" value="${esc(d.direccion)}"></div>`}
    <label class="chk"><input type="checkbox" id="c-g" name="regalo" value="si" ${d.regalo ? "checked" : ""}><span>Es para regalo</span></label>
    <div id="regalo-box" class="done" ${d.regalo ? "" : "hidden"}><div class="f"><label for="c-p">¿Para quién es?</label><input id="c-p" name="para" value="${esc(d.para)}"></div>
    <div class="f"><label for="c-m">Mensaje para la tarjeta</label><textarea id="c-m" name="tarjeta" rows="2">${esc(d.tarjeta)}</textarea></div></div>
@@ -712,7 +713,7 @@ function sheet() {
    <button class="btn alt" data-copynum>Copiar llave</button></div>
    <ol class="steps"><li><b>Haz la transferencia</b><span>Desde la app de cualquier banco o Nequi, con la llave Bre-B y por el valor exacto.</span></li>
    <li><b>Envíame el comprobante</b><span>Por WhatsApp, con el botón de abajo.</span></li>
-   <li><b>Listo</b><span>${r.tipo === "evento" ? "Cuando verifique tu pago, tu cupo queda confirmado y en tu invitación aparece tu pase con el código QR." : r.tipo === "tienda" ? "Cuando verifique tu pago, preparo tu pedido y te escribo para el envío." : "Cuando verifique tu pago, tu ejemplar queda apartado a tu nombre."}</span></li></ol>
+   <li><b>Listo</b><span>${r.tipo === "evento" ? "Cuando verifique tu pago, tu cupo queda confirmado y en tu invitación aparece tu pase con el código QR." : r.tipo === "tienda" ? (enPersonaCod(COD) ? "Cuando verifique tu pago, separo tu ejemplar y te escribo para coordinar la entrega." : "Cuando verifique tu pago, preparo tu pedido y te escribo para el envío.") : "Cuando verifique tu pago, tu ejemplar queda apartado a tu nombre."}</span></li></ol>
    <a class="btn wa" href="${wa(CONFIG.waPagos, txt)}" target="_blank" rel="noopener">Enviar comprobante por WhatsApp</a>
    <button class="btn alt" data-close>Cerrar</button>`; }
   if (S.sheet === "msg") h = head("Mensaje para WhatsApp") + `<p>Copia este texto y pégalo en el chat de la persona.</p><textarea class="msg" id="msgtxt" readonly>${esc(S.msg)}</textarea><button class="btn" data-close>Listo</button>`;
@@ -764,7 +765,7 @@ document.addEventListener("submit", async e => {
     setCod(v); sheet(); render(); toast("Código " + COD + " aplicado"); return;
   }
   if (f.id === "datos") {
-    const m = valid(data, ["nombre", "correo", "celular", "ciudad", "direccion"]); if (m) return showErr("#c-err", m);
+    const m = valid(data, enPersonaCod(COD) ? ["nombre", "correo", "celular"] : ["nombre", "correo", "celular", "ciudad", "direccion"]); if (m) return showErr("#c-err", m);
     S.draft = data;
     await pagar({ tipo: "tienda", items: S.cart, datos: { ...data, codigo: COD } }, btn);
   }

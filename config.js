@@ -39,7 +39,7 @@ export const CONFIG = {
 // Códigos de descuento: cuánto se descuenta por cada ejemplar (el combo no lleva descuento).
 export const DESCUENTOS = {
   BAQREADS: { libro1: 5000, preventa: 5000 },
-  AMIGOSDELLIBRO: { envioGratis: true }   // enlace privado: envío gratis, no se anuncia en la web
+  AMIGOSDELLIBRO: { enPersona: true }   // enlace privado: entrega en persona, sin envío ni dirección; no se anuncia en la web
 };
 export const codigoValido = cod => DESCUENTOS[String(cod || "").trim().toUpperCase()] ? String(cod).trim().toUpperCase() : "";
 // Precio de un producto hoy, con o sin código. Desde el 15 de enero el segundo libro pasa a su precio final.
@@ -51,4 +51,4 @@ export function precio(k, cod, hoy = new Date()) {
   return v;
 }
 export const precioBase = k => precio(k, "");
-export const envioGratisCod = cod => !!(DESCUENTOS[codigoValido(cod)] || {}).envioGratis;
+export const enPersonaCod = cod => !!(DESCUENTOS[codigoValido(cod)] || {}).enPersona;

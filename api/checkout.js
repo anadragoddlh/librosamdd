@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { precio, codigoValido, envioGratisCod } from "../config.js";
+import { precio, codigoValido, enPersonaCod } from "../config.js";
 import { CONFIG, sb, send, readJson, clean, validEmail, integrity, BOLD_KEY, enc, contarConfirmados } from "./_lib.js";
 
 // Crea el pedido con el precio calculado aquí (nunca el que manda el navegador)
@@ -20,13 +20,13 @@ export default async function handler(req, res) {
       const items = Object.entries(b.items || {}).filter(([k, q]) => P[k] && Number.isInteger(q) && q > 0 && q <= 20).map(([id, q]) => ({ id, q }));
       if (!items.length) return send(res, 400, { error: "Tu carrito está vacío." });
       const zona = CONFIG.envios[d.zona] ? d.zona : "bq";
-      if (!clean(d.nombre) || !clean(d.ciudad) || !clean(d.direccion)) return send(res, 400, { error: "Completa los datos de envío." });
-      const cod = codigoValido(d.codigo);
+      const cod = codigoValido(d.codigo), persona = enPersonaCod(cod);
+      if (!clean(d.nombre) || (!persona && (!clean(d.ciudad) || !clean(d.direccion)))) return send(res, 400, { error: "Completa los datos de envío." });
       const sub = items.reduce((a, i) => a + precio(i.id, cod) * i.q, 0);
       if (cod) pedido.nota = "Código " + cod;
-      const envio = sub >= CONFIG.envioGratisDesde || envioGratisCod(cod) ? 0 : CONFIG.envios[zona].precio;
-      Object.assign(pedido, { tipo: "tienda", estado: "Por despachar", nombre: clean(d.nombre, 120), ciudad: CONFIG.envios[zona].label + " · " + clean(d.ciudad, 120),
-        direccion: clean(d.direccion, 200), items, envio, total: sub + envio,
+      const envio = persona || sub >= CONFIG.envioGratisDesde ? 0 : CONFIG.envios[zona].precio;
+      Object.assign(pedido, { tipo: "tienda", estado: persona ? "Por recoger" : "Por despachar", nombre: clean(d.nombre, 120), ciudad: persona ? "Entrega en persona" : CONFIG.envios[zona].label + " · " + clean(d.ciudad, 120),
+        direccion: persona ? "Se entrega en persona" : clean(d.direccion, 200), items, envio, total: sub + envio,
         regalo: d.regalo ? { para: clean(d.para, 120), tarjeta: clean(d.tarjeta, 300) } : null });
     } else if (b.tipo === "evento" || b.tipo === "recoger" || b.tipo === "apartar") {
       const k = b.k === "combo" ? "combo" : "preventa";
