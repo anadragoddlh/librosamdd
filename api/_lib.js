@@ -75,6 +75,28 @@ export async function vistaInvitado(code) {
   return { invitado: g, libres: Math.max(0, CONFIG.evento.cupos - confirmados), posicion, verificando: ver || null };
 }
 
+// --- aviso por correo a Ana María en cada compra (FormSubmit, sin cuenta ni llaves) ---
+const AVISO_CORREO = process.env.AVISO_CORREO || "anadragofotos@gmail.com";
+const pesos = n => "$" + Number(n || 0).toLocaleString("es-CO");
+export async function avisarCompra(p, titulo) {
+  try {
+    const site = (process.env.SITE_URL || "https://anamariadrago.vercel.app").replace(/\/$/, "");
+    const libros = (p.items || []).map(i => `${i.q} × ${CONFIG.productos[i.id]?.nombre || i.id}`).join(", ");
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+    await fetch("https://formsubmit.co/ajax/" + AVISO_CORREO, {
+      method: "POST", signal: ctl.signal,
+      headers: { "Content-Type": "application/json", Accept: "application/json", Referer: site + "/", Origin: site },
+      body: JSON.stringify({
+        _subject: `${titulo}: ${p.nombre || "Cliente"} · ${pesos(p.total)}`, _template: "table", _captcha: "false",
+        Aviso: titulo, Pedido: p.id, Cliente: p.nombre, Celular: p.celular, Correo: p.correo, Libros: libros,
+        Total: pesos(p.total), Envio: pesos(p.envio), Pago: p.pago === "verificar" ? "Transferencia Bre-B por verificar en el panel" : "Pagado (Bold)",
+        Entrega: [p.direccion, p.ciudad].filter(Boolean).join(" · "), Nota: p.nota || "", Panel: site + "/panel"
+      })
+    });
+    clearTimeout(t);
+  } catch (e) { console.error("Aviso por correo:", e && e.message); }
+}
+
 // --- cerrar un pago aprobado (se puede llamar varias veces sin duplicar) ---
 export async function finalizar(id, tx) {
   const [p] = await sb(`pedidos?id=eq.${enc(id)}&select=*`);
@@ -94,7 +116,9 @@ export async function finalizar(id, tx) {
   if (p.tipo === "recoger" && p.invitado) {
     await sb(`invitados?code=eq.${enc(p.invitado)}`, { method: "PATCH", body: { correo: p.correo, celular: p.celular, libro, estado: "no-asiste" } });
   }
-  await sb(`pedidos?id=eq.${enc(id)}&pago=neq.aprobado`, { method: "PATCH", body: upd });
+  const hechos = await sb(`pedidos?id=eq.${enc(id)}&pago=neq.aprobado`, { method: "PATCH", body: upd, prefer: "return=representation" });
+  // Aviso por correo solo cuando el pago entra por la web (no cuando lo registras tú en el panel).
+  if (Array.isArray(hechos) && hechos.length && upd.bold_tx !== "fuera-del-sitio" && upd.bold_tx !== "nequi") await avisarCompra({ ...p, ...upd }, "Nueva compra pagada");
   return { ...p, ...upd };
 }
 export async function marcarFallido(id, estado) {

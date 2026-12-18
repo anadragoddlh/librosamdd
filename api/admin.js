@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { CONFIG, sb, rpc, send, readJson, clean, enc, adminOk, finalizar } from "./_lib.js";
+import { CONFIG, sb, rpc, send, readJson, clean, enc, adminOk, finalizar, avisarCompra } from "./_lib.js";
 
 const ESTADOS = ["Por despachar", "Despachado", "Por recoger", "Recoge en el evento", "Entregado"];
 const slug = s => (s || "").trim().split(/\s+/)[0].normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12) || "inv";
@@ -29,6 +29,10 @@ export default async function handler(req, res) {
   try {
     if (req.method === "GET") return send(res, 200, await todo());
     const b = await readJson(req);
+    if (b.action === "probaraviso") {
+      await avisarCompra({ id: "PRUEBA", nombre: "Prueba de aviso", celular: "-", correo: "-", items: [{ id: "preventa", q: 1 }], total: 55000, envio: 0, pago: "aprobado", direccion: "Esto es una prueba", ciudad: "" }, "Prueba: así te llegará el aviso de cada compra");
+      return send(res, 200, { ok: true });
+    }
     if (b.action === "crear") {
       const nombre = clean(b.nombre, 120), celular = clean(b.celular, 30);
       if (!nombre || !celular) return send(res, 400, { error: "Escribe el nombre y el celular." });

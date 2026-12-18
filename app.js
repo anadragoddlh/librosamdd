@@ -96,7 +96,7 @@ function tienda() {
  <div class="hero light"><div class="w">
    <div>
      <span class="eyebrow">Nuevo poemario · Ya a la venta</span><h1>De: Anónimo,<br>Para: Hipotético</h1>
-     <p class="lead">¿Quiénes somos en la memoria de quienes nos han amado? Reserva el nuevo libro antes del lanzamiento y, mientras llega, empieza por el primero.</p>
+     <p class="lead">¿Quiénes somos en la memoria de quienes nos han amado? El nuevo poemario ya está a la venta, y si aún no lo tienes, también puedes empezar por el primero.</p>
      <p class="award">Autora dos veces ganadora del Premio Distrital de Poesía</p>
      ${dias > 0 ? `<p class="count"><b class="num">${dias}</b><span>días para<br>el lanzamiento</span></p>` : ""}
      <div class="cta"><a class="btn" href="#preventa">Comprar el segundo libro</a><a class="btn alt" href="#primero">Comprar el primero</a></div>
@@ -197,8 +197,19 @@ function gcal() {
   const f = d => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text=" + encodeURIComponent("Lanzamiento de " + P.preventa.nombre) + "&dates=" + f(E.fechaISO) + "/" + f(E.finISO) + "&location=" + encodeURIComponent(E.lugar + ", " + E.direccion) + "&details=" + encodeURIComponent("Tu asistencia está confirmada. Válida para 1 persona. Código de vestimenta sugerido: " + E.vestimenta + ".");
 }
+const eventoPaso = () => hoyBog() > E.fechaISO.slice(0, 10);
+function eventoCerrado(g) {
+  return `<div class="invite light"><div class="w"><div class="card"><img class="orn" src="/img/limon.png" alt="">
+   ${g ? `<p class="for">Para <b>${esc(g.nombre)}</b></p>` : ""}
+   <h1>El lanzamiento ya pasó y fue muy lindo</h1>
+   <p class="exp">El ${E.fecha.toLowerCase()} celebramos juntos la llegada de ${esc(P.preventa.nombre)}. Gracias por ser parte de esta noche y de este poemario. 🤍</p>
+   <p class="exp">Mira las fotos, los videos y todo lo que viene en mi Instagram.</p>
+   <div class="cta" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px"><a class="btn" href="https://www.instagram.com/anamdrago/" target="_blank" rel="noopener">Ver en Instagram @anamdrago</a><a class="btn alt" href="/#preventa">Comprar el libro</a></div>
+  </div></div></div>`;
+}
 function invitacion() {
   const g = S.guest, info = S.info;
+  if (eventoPaso()) return eventoCerrado(g);
   if (!g) return `<div class="invite light"><div class="w"><div class="card"><span class="eyebrow">Invitación</span><h1>${S.info === false ? "No encontramos esta invitación" : "Cargando…"}</h1>${S.info === false ? `<p style="margin-top:16px">Revisa el enlace que te llegó.</p>` : ""}</div></div></div>`;
   const V = E.cuposVisibles || E.cupos, l = esCort(g) ? 1 : info.libres, conf = E.cupos - info.libres;
   const oc = Math.min(V, conf), lV = Math.max(0, V - conf);
@@ -560,12 +571,34 @@ function panel() {
   const sinr = all.filter(x => x.estado === "sin-respuesta").length;
   const porEnviar = all.filter(x => msg(x) && !enviado(x)).length;
   const esp = all.filter(x => x.estado === "espera"), l = E.cupos - conf;
+  const tablaPedidos = arr => `<div class="tw"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Enviar a</th><th>Libros</th><th>Total</th><th>Estado</th></tr></thead><tbody> ${arr.map(o => `<tr><td class="num"><b>${esc(o.id)}</b><div class="small">${fecha(o.creado)}</div>${o.pago === "verificar" ? `<span class="chip wait">Transferencia por verificar</span><div class="vbtns"><button class="btn" data-ver="${esc(o.id)}" data-ok="1">Ya me llegó</button><button class="lnk" data-ver="${esc(o.id)}" data-ok="0">${S.confirm === "nover-" + o.id ? "¿Seguro? No llegó" : "No llegó"}</button></div>` : o.pago !== "aprobado" ? `<span class="chip ${o.pago === "pendiente" ? "wait" : "alert"}">${o.pago === "pendiente" ? "Pago sin completar" : "Pago " + esc(o.pago)}</span>` : ""}</td> <td>${esc(o.nombre)}<div class="small">${esc(o.celular)}<br>${esc(o.correo)}</div></td> <td>${esc(o.direccion)}<div class="small">${esc(o.ciudad)}</div></td> <td>${(o.items || []).map(i => `${i.q} × ${esc(P[i.id]?.nombre || i.id)}`).join("<br>")}${o.regalo ? `<div class="small">Regalo para ${esc(o.regalo.para || "—")}${o.regalo.tarjeta ? `: "${esc(o.regalo.tarjeta)}"` : ""}</div>` : ""}${o.dedicatoria ? `<div class="small">Dedicatoria: ${esc(o.dedicatoria)}</div>` : ""}${o.nota ? `<div class="small"><b>${esc(o.nota)}</b></div>` : ""}</td> <td class="num">${cop(o.total)}${o.pago === "aprobado" ? `<div class="small">${o.bold_tx === "nequi" ? "Nequi" : o.bold_tx === "fuera-del-sitio" ? "Registrado a mano" : "Bold"}</div>` : ""}</td> <td>${o.pago === "aprobado" && o.bold_tx === "fuera-del-sitio" ? `<button class="lnk" data-anular="${esc(o.id)}">${S.confirm === "an-" + o.id ? "¿Confirmas? Anular este pago" : "Anular (registrado por error)"}</button><br>` : ""}${o.pago === "aprobado" ? `<select aria-label="Estado del pedido ${esc(o.id)}" data-estado="${esc(o.id)}">${ESTADOS.map(s => `<option ${s === o.estado ? "selected" : ""}>${s}</option>`).join("")}</select>` : "—"}</td></tr>`).join("")} </tbody></table></div>`;
+  const pendientes = pedidos.filter(o => o.pago === "verificar" || (o.pago === "aprobado" && ["Por despachar", "Por recoger"].includes(o.estado) && o.tipo === "tienda"));
+  const porRecoger = ok.filter(o => o.tipo === "tienda" && o.estado === "Por recoger").length;
+  const verif = pedidos.filter(o => o.pago === "verificar").length;
   const fecha = d => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
   return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
- ${pedidos.some(o => o.pago === "verificar") ? `<p class="hint">${(n => n === 1 ? "Tienes 1 transferencia" : `Tienes ${n} transferencias`)(pedidos.filter(o => o.pago === "verificar").length)} a Nequi por verificar. Revisa tu Nequi y márcalas abajo, en Pedidos.</p>` : ""}
+ ${pedidos.some(o => o.pago === "verificar") ? `<p class="hint">${(n => n === 1 ? "Tienes 1 transferencia" : `Tienes ${n} transferencias`)(pedidos.filter(o => o.pago === "verificar").length)} por Bre-B por verificar. Revisa tu Nequi y márcalas abajo, en Pedidos.</p>` : ""}
  <div class="kpis num">
   <div><b>${cop(ventas)}</b><span>Ventas</span></div>
+  <div><b>${ok.length}</b><span>Pedidos pagados</span></div>
   <div><b>${pend}</b><span>Por despachar</span></div>
+  <div><b>${porRecoger}</b><span>Por entregar en persona</span></div>
+  <div><b>${porEntregar(invitados, pedidos).filter(x => !x.entregado).length}</b><span>Libros del lanzamiento por entregar</span></div>
+  <div><b>${verif}</b><span>Transferencias por verificar</span></div>
+ </div>
+
+ <h2>Pedidos pendientes</h2>
+ ${pendientes.length ? tablaPedidos(pendientes) : `<p class="empty">No tienes pedidos pendientes 🎉</p>`}
+
+ <h2>Libros por entregar</h2>
+ ${entregas(invitados, pedidos)}
+
+
+ <h2>Todos los pedidos</h2>
+ ${pedidos.length ? tablaPedidos(pedidos) : `<p class="empty">Todavía no hay pedidos.</p>`}
+
+ <details class="evento-cerrado" ${S.evOpen ? "open" : ""}><summary><h2 style="display:inline">Lanzamiento · 14 de diciembre (ya pasó)</h2></summary>
+ <div class="kpis num">
   <div><b>${conf + confEsp}/${E.cupos + (E.cortesias || 0)}</b><span>Asistentes confirmados (total)</span></div>
   <div><b>${conf}/${E.cupos}</b><span>Cupos de venta ocupados</span></div>
   <div class="kpay"><b>${invitados.filter(pagado).length}/${E.cupos}</b><span>Pagados</span></div>
@@ -576,12 +609,8 @@ function panel() {
   <div><b>${sinr}</b><span>Invitados sin responder</span></div>
   <div><b>${porEnviar}</b><span>Mensajes por enviar</span></div>
  </div>
-
  <h2>Mapa de cupos</h2>
  ${mapa(all)}
-
- <h2>Libros por entregar</h2>
- ${entregas(invitados, pedidos)}
 
  <h2>Invitados al lanzamiento</h2>
  <form class="addrow" id="nuevo" novalidate>
@@ -608,18 +637,9 @@ function panel() {
   <li><b>${E.reconfirmar[0].toUpperCase() + E.reconfirmar.slice(1)}</b><span>Recordatorio por WhatsApp con fecha, hora, lugar, código de vestimenta y una frase del poemario. Usa Abrir WhatsApp en cada confirmado.</span></li>
  </ol>
 
- <h2>Pedidos</h2>
- ${pedidos.length ? `<div class="tw"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Enviar a</th><th>Libros</th><th>Total</th><th>Estado</th></tr></thead><tbody>
- ${pedidos.map(o => `<tr><td class="num"><b>${esc(o.id)}</b><div class="small">${fecha(o.creado)}</div>${o.pago === "verificar" ? `<span class="chip wait">Nequi por verificar</span><div class="vbtns"><button class="btn" data-ver="${esc(o.id)}" data-ok="1">Ya me llegó</button><button class="lnk" data-ver="${esc(o.id)}" data-ok="0">${S.confirm === "nover-" + o.id ? "¿Seguro? No llegó" : "No llegó"}</button></div>` : o.pago !== "aprobado" ? `<span class="chip ${o.pago === "pendiente" ? "wait" : "alert"}">${o.pago === "pendiente" ? "Pago sin completar" : "Pago " + esc(o.pago)}</span>` : ""}</td>
- <td>${esc(o.nombre)}<div class="small">${esc(o.celular)}<br>${esc(o.correo)}</div></td>
- <td>${esc(o.direccion)}<div class="small">${esc(o.ciudad)}</div></td>
- <td>${(o.items || []).map(i => `${i.q} × ${esc(P[i.id]?.nombre || i.id)}`).join("<br>")}${o.regalo ? `<div class="small">Regalo para ${esc(o.regalo.para || "—")}${o.regalo.tarjeta ? `: "${esc(o.regalo.tarjeta)}"` : ""}</div>` : ""}${o.dedicatoria ? `<div class="small">Dedicatoria: ${esc(o.dedicatoria)}</div>` : ""}${o.nota ? `<div class="small"><b>${esc(o.nota)}</b></div>` : ""}</td>
- <td class="num">${cop(o.total)}${o.pago === "aprobado" ? `<div class="small">${o.bold_tx === "nequi" ? "Nequi" : o.bold_tx === "fuera-del-sitio" ? "Registrado a mano" : "Bold"}</div>` : ""}</td>
- <td>${o.pago === "aprobado" && o.bold_tx === "fuera-del-sitio" ? `<button class="lnk" data-anular="${esc(o.id)}">${S.confirm === "an-" + o.id ? "¿Confirmas? Anular este pago" : "Anular (registrado por error)"}</button><br>` : ""}${o.pago === "aprobado" ? `<select aria-label="Estado del pedido ${esc(o.id)}" data-estado="${esc(o.id)}">${ESTADOS.map(s => `<option ${s === o.estado ? "selected" : ""}>${s}</option>`).join("")}</select>` : "—"}</td></tr>`).join("")}
- </tbody></table></div>` : `<p class="empty">Todavía no hay pedidos.</p>`}
-
  <h2>Quieren que les avises</h2>
  ${avisos.length ? `<div class="tw"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Desde</th></tr></thead><tbody>${avisos.map(a => `<tr><td>${esc(a.nombre)}</td><td>${esc(a.celular)}</td><td class="num">${fecha(a.fecha)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">Aquí aparecen las personas que dejen sus datos en "Déjame tus datos".</p>`}
+ </details>
  </div>`;
 }
 
@@ -751,6 +771,8 @@ function valid(data, req) {
   return "";
 }
 const showErr = (id, m) => { const x = $(id); x.textContent = m; x.hidden = false; };
+
+document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("evento-cerrado")) S.evOpen = e.target.open; }, true);
 
 document.addEventListener("submit", async e => {
   e.preventDefault();

@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { precio, codigoValido, enPersonaCod } from "../config.js";
-import { CONFIG, sb, send, readJson, clean, validEmail, integrity, BOLD_KEY, enc, contarConfirmados } from "./_lib.js";
+import { CONFIG, sb, send, readJson, clean, validEmail, integrity, BOLD_KEY, enc, contarConfirmados, avisarCompra } from "./_lib.js";
 
 // Crea el pedido con el precio calculado aquí (nunca el que manda el navegador)
 // y devuelve los datos firmados para abrir el botón de pagos de Bold.
@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     // Transferencia a Nequi: queda "por verificar" hasta que se apruebe en el panel.
     if (b.medio === "nequi") pedido.pago = "verificar";
     await sb("pedidos", { method: "POST", body: pedido, prefer: "return=minimal" });
+    if (b.medio === "nequi") await avisarCompra(pedido, "Nueva compra por transferencia (por verificar)");
     if (b.medio === "nequi") return send(res, 200, { nequi: true, orderId: pedido.id, amount: pedido.total, tipo: pedido.tipo });
     const amount = String(pedido.total);
     const site = (process.env.SITE_URL || ("https://" + req.headers.host)).replace(/\/$/, "");
