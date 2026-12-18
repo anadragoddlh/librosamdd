@@ -576,7 +576,7 @@ function panel() {
   const porRecoger = ok.filter(o => o.tipo === "tienda" && o.estado === "Por recoger").length;
   const verif = pedidos.filter(o => o.pago === "verificar").length;
   const fecha = d => new Date(d).toLocaleDateString("es-CO", { day: "numeric", month: "short" });
-  return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
+  return `<div class="w panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1>Mi panel</h1><span><button class="btn alt" data-probaraviso>Probar aviso por correo</button> <button class="btn alt" data-reload>Actualizar</button> <button class="btn alt" data-logout>Salir</button></span></div>
  ${pedidos.some(o => o.pago === "verificar") ? `<p class="hint">${(n => n === 1 ? "Tienes 1 transferencia" : `Tienes ${n} transferencias`)(pedidos.filter(o => o.pago === "verificar").length)} por Bre-B por verificar. Revisa tu Nequi y márcalas abajo, en Pedidos.</p>` : ""}
  <div class="kpis num">
   <div><b>${cop(ventas)}</b><span>Ventas</span></div>
@@ -831,7 +831,7 @@ document.addEventListener("submit", async e => {
 });
 
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase],[data-quitarcod],[data-entregado]");
+  const t = e.target.closest("[data-probaraviso],[data-add],[data-dec],[data-open-cart],[data-close],[data-step],[data-free],[data-flex],[data-medio],[data-copynum],[data-ver],[data-noasiste],[data-marca],[data-copy],[data-copyr],[data-rsvp],[data-shade],[data-legal],[data-back],[data-reload],[data-logout],[data-filtro],[data-pagofuera],[data-asistira],[data-pagolibro],[data-anular],[data-pase],[data-quitarcod],[data-entregado]");
   if (!t) return;
   if (t.matches("[data-shade]")) { if (e.target === t) { S.sheet = null; sheet(); } return; }
   if (t.dataset.add) { S.cart[t.dataset.add] = (S.cart[t.dataset.add] || 0) + 1; saveCart(); S.sheet = "cart"; sheet(); render(); }
@@ -851,6 +851,7 @@ document.addEventListener("click", async e => {
   }
   else if (t.hasAttribute("data-filtro")) { S.filtro = t.dataset.filtro; render(); }
   else if (t.hasAttribute("data-reload")) cargarPanel();
+  else if (t.hasAttribute("data-probaraviso")) { try { await adminApi({ action: "probaraviso" }); toast("Aviso de prueba enviado a tu correo"); } catch (err) { toast(err.message); } }
   else if (t.hasAttribute("data-logout")) { S.pass = ""; S.admin = null; try { sessionStorage.removeItem("panel"); } catch (x) {} render(); }
   else if (t.dataset.copy || t.dataset.copyr) {
     const g = S.admin.invitados.find(x => x.code === (t.dataset.copy || t.dataset.copyr)); if (!g) return; const text = t.dataset.copyr ? recordar(g) : msg(g);
